@@ -3,3 +3,4 @@ data/sonuclar/
 __pycache__/
 .venv/
 .vs/
+.idea/
