@@ -31,6 +31,10 @@ tablo=pd.DataFrame(cerezler)
 # 5) Başlık ve tabloyu göster
 st.subheader("Çerezler")
 st.dataframe(tablo)
+# 6) Seçilen durumun isteklerini al ve tablo olarak göster
+st.subheader("İstekler")
+istekler=tarama["durumlar"][secilen]["istekler"]
+st.dataframe(istekler)
 
 
 
