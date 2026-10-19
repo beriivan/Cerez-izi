@@ -1,0 +1,9 @@
+playwright
+streamlit
+plotly
+pandas
+tldextract
+geoip2
+scikit-learn
+lightgbm
+pytest

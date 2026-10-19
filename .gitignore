@@ -1,0 +1,5 @@
+data/listeler/
+data/sonuclar/
+__pycache__/
+.venv/
+.vs/

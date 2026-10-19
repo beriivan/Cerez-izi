@@ -1,0 +1,52 @@
+{
+  "url": "https://ornek-haber.com.tr",
+  "tarih": "2026-11-10T14:30:00",
+  "durumlar": {
+    "izin_yok": {
+      "basarili": true,
+      "cerezler": [
+        {"ad": "oturum", "alan_adi": "ornek-haber.com.tr", "ucuncu_taraf": false, "sure_gun": 0},
+        {"ad": "dil", "alan_adi": "ornek-haber.com.tr", "ucuncu_taraf": false, "sure_gun": 365}
+      ],
+      "istekler": [
+        {"url": "https://cdn.ornek-cdn.com/logo.png", "alan_adi": "ornek-cdn.com", "ip": "1.1.1.1", "tur": "image", "yontem": "GET", "parametreler": {}, "govde_parametreleri": {}, "referrer": "https://ornek-haber.com.tr/"}
+      ],
+      "izin_istekleri": ["notifications"],
+      "tcf": null
+    },
+    "reddet": {
+      "basarili": true,
+      "buton_yontemi": "consent-o-matic",
+      "cerezler": [
+        {"ad": "oturum", "alan_adi": "ornek-haber.com.tr", "ucuncu_taraf": false, "sure_gun": 0},
+        {"ad": "_ra", "alan_adi": ".reklam-agi.com", "ucuncu_taraf": true, "sure_gun": 390}
+      ],
+      "istekler": [
+        {"url": "https://px.reklam-agi.com/p?uid=a81f&dl=https%3A%2F%2Fornek-haber.com.tr%2Fhaber", "alan_adi": "reklam-agi.com", "ip": "2.2.2.2", "tur": "image", "yontem": "GET", "parametreler": {"uid": "a81f", "dl": "https://ornek-haber.com.tr/haber"}, "govde_parametreleri": {}, "referrer": "https://ornek-haber.com.tr/haber"}
+      ],
+      "izin_istekleri": ["notifications"],
+      "tcf": {"var": true, "amaclar": [1], "ozel_ozellikler": [], "sirket_sayisi": 0}
+    },
+    "kabul_et": {
+      "basarili": true,
+      "buton_yontemi": "metin",
+      "cerezler": [
+        {"ad": "oturum", "alan_adi": "ornek-haber.com.tr", "ucuncu_taraf": false, "sure_gun": 0},
+        {"ad": "_ra", "alan_adi": ".reklam-agi.com", "ucuncu_taraf": true, "sure_gun": 390},
+        {"ad": "_an", "alan_adi": ".analitik-sirketi.com", "ucuncu_taraf": true, "sure_gun": 730}
+      ],
+      "istekler": [
+        {"url": "https://px.reklam-agi.com/p?uid=a81f&dl=https%3A%2F%2Fornek-haber.com.tr%2Fhaber", "alan_adi": "reklam-agi.com", "ip": "2.2.2.2", "tur": "image", "yontem": "GET", "parametreler": {"uid": "a81f", "dl": "https://ornek-haber.com.tr/haber"}, "govde_parametreleri": {}, "referrer": "https://ornek-haber.com.tr/haber"},
+        {"url": "https://topla.analitik-sirketi.com/c?cid=55&sr=1920x1080&ul=tr-tr&dr=https%3A%2F%2Fwww.google.com", "alan_adi": "analitik-sirketi.com", "ip": "3.3.3.3", "tur": "xhr", "yontem": "GET", "parametreler": {"cid": "55", "sr": "1920x1080", "ul": "tr-tr", "dr": "https://www.google.com"}, "govde_parametreleri": {}, "referrer": "https://ornek-haber.com.tr/haber"}
+      ],
+      "izin_istekleri": ["notifications", "geolocation"],
+      "tcf": {"var": true, "amaclar": [1, 2, 3, 4, 7, 9, 10], "ozel_ozellikler": [1], "sirket_sayisi": 214}
+    }
+  },
+  "pencere": {
+    "bulundu": true,
+    "reddet_ilk_ekranda": false,
+    "ekran_goruntusu": null
+  },
+  "hata": null
+}
