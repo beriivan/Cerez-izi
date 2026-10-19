@@ -18,7 +18,7 @@
 | `data/siteler.csv`: 5 kategori × 20 site | İkisi | ✅ |
 | Playwright ile bir siteyi açıp başlığını yazdıran script | Satı | ✅ |
 | CSV'yi tablo + grafik gösteren Streamlit sayfası | Berivan | ✅ |
-| `streamlit run app.py` kendi bilgisayarında çalışıyor | Satı | ⬜ |
+| `streamlit run app.py` kendi bilgisayarında çalışıyor | Satı | ✅ |
 | Playwright scripti kendi bilgisayarında çalışıyor | Berivan | ✅ |
 
 ## Faz 1 — Tek site uçtan uca (26 Ekim – 1 Kasım)
