@@ -1,0 +1,41 @@
+{
+  "url": "https://ornek.com.tr",
+  "tarih": "2026-10-26T14:30:00",
+  "durumlar": {
+    "izin_yok": {
+      "basarili": true,
+      "cerezler": [
+        {"ad": "_ga", "alan_adi": ".ornek.com.tr", "ucuncu_taraf": false, "sure_gun": 730},
+        {"ad": "_fbp", "alan_adi": ".facebook.com", "ucuncu_taraf": true, "sure_gun": 90}
+      ],
+      "istekler": [
+        {
+          "url": "https://px.reklam.com/p?uid=a81f&dl=https%3A%2F%2Fornek.com.tr%2Fhaber",
+          "alan_adi": "reklam.com",
+          "ip": "1.2.3.4",
+          "tur": "image",
+          "yontem": "GET",
+          "parametreler": {"uid": "a81f", "dl": "https://ornek.com.tr/haber"},
+          "govde_parametreleri": {},
+          "referrer": "https://ornek.com.tr/haber"
+        },
+        {
+          "url": "https://www.google-analytics.com/collect?v=1",
+          "alan_adi": "google-analytics.com",
+          "ip": "5.6.7.8",
+          "tur": "xhr",
+          "yontem": "POST",
+          "parametreler": {"v": "1"},
+          "govde_parametreleri": {},
+          "referrer": "https://ornek.com.tr/haber"
+        }
+      ],
+      "izin_istekleri": [],
+      "tcf": null
+    },
+    "reddet": {"basarili": false, "cerezler": [], "istekler": [], "izin_istekleri": [], "tcf": null},
+    "kabul_et": {"basarili": false, "cerezler": [], "istekler": [], "izin_istekleri": [], "tcf": null}
+  },
+  "pencere": {"bulundu": false, "reddet_ilk_ekranda": false, "ekran_goruntusu": null},
+  "hata": null
+}
