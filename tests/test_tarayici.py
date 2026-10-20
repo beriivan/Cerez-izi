@@ -81,3 +81,58 @@ def test_siteyi_ac_hatali_adres():
     sonuc = siteyi_ac("http://bu-adres-yok-olmali.invalid", bekleme_sn=0)
     assert sonuc["basarili"] is False
     assert sonuc["hata"] is not None 
+
+import json
+
+import tarayici as tarayici_modulu
+from tarayici import bos_durum, json_kaydet, siteyi_tara, sonucu_json_yap
+
+
+def test_bos_durum():
+    durum = bos_durum()
+    assert durum["basarili"] is False
+    assert durum["cerezler"] == []
+    assert durum["istekler"] == []
+    assert durum["tcf"] is None
+
+
+def test_sonucu_json_yap():
+    sonuc = {
+        "url": "https://www.ornek.com.tr",
+        "basarili": True,
+        "baslik": "Ornek",
+        "cerezler": [{"ad": "a"}],
+        "istekler": [{"url": "u"}],
+        "hata": None,
+    }
+    veri = sonucu_json_yap(sonuc)
+    # CLAUDE.md bölüm 5'teki üst düzey alanların hepsi olmalı
+    assert set(veri.keys()) == {"url", "tarih", "durumlar", "pencere", "hata"}
+    assert veri["url"] == "https://www.ornek.com.tr"
+    assert veri["durumlar"]["izin_yok"]["basarili"] is True
+    assert veri["durumlar"]["izin_yok"]["cerezler"] == [{"ad": "a"}]
+    assert veri["durumlar"]["izin_yok"]["istekler"] == [{"url": "u"}]
+    # Faz 1'de reddet ve kabul_et boş kalır
+    assert veri["durumlar"]["reddet"]["basarili"] is False
+    assert veri["durumlar"]["kabul_et"]["istekler"] == []
+    assert veri["hata"] is None
+
+
+def test_json_kaydet(tmp_path):
+    # tmp_path: pytest'in verdiği geçici klasör, test bitince silinir
+    veri = {"url": "https://www.ornek.com.tr", "not": "Türkçe çğışö"}
+    dosya = json_kaydet(veri, klasor=tmp_path / "alt")
+    assert dosya.name == "ornek.com.tr.json"
+    with open(dosya, encoding="utf-8") as f:
+        assert json.load(f) == veri
+
+
+def test_siteyi_tara(tmp_path, monkeypatch):
+    # Gerçek siteye gitmemek için siteyi_ac yerine sahte bir fonksiyon koyuyoruz
+    def sahte_siteyi_ac(url, bekleme_sn):
+        return {"url": url, "basarili": True, "baslik": "X", "cerezler": [], "istekler": [], "hata": None}
+
+    monkeypatch.setattr(tarayici_modulu, "siteyi_ac", sahte_siteyi_ac)
+    dosya = siteyi_tara("https://www.ornek.com.tr", bekleme_sn=0, klasor=tmp_path)
+    assert dosya.name == "ornek.com.tr.json"
+    assert dosya.exists()
