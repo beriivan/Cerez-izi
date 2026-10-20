@@ -7,7 +7,7 @@ import streamlit as st #web arayüzü için
 
 st.title("Site Raporu")
 # 1) JSON dosyasını aç ve içindekileri "tarama" adlı bir sözlüğe oku
-with open ("data/ornek_tarama.json" , encoding="utf-8") as dosya :
+with open ("data/sonuclar/metu.edu.tr.json" , encoding="utf-8") as dosya :
     tarama =json.load(dosya)
 
 # 2) Sitenin adresini ve tarama tarihini ekranda göster
