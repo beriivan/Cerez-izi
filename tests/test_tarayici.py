@@ -6,7 +6,7 @@ from types import SimpleNamespace
 # cerez_izi/olcum klasörünü import edebilmek için yola ekliyoruz
 sys.path.append(str(Path(__file__).parent.parent / "cerez_izi" / "olcum"))
 
-from tarayici import alan_adi_bul, cerezleri_oku, siteyi_ac, ucuncu_taraf_mi
+from tarayici import alan_adi_bul, cerezleri_oku, istegi_cevir, siteyi_ac, ucuncu_taraf_mi
 
 
 def test_alan_adi_bul():
@@ -39,6 +39,32 @@ def test_cerezleri_oku():
     assert sonuc[1]["sure_gun"] == 10
 
 
+def test_istegi_cevir():
+    # CLAUDE.md bölüm 5'teki örnek isteğin aynısını üretmeli
+    istek = istegi_cevir(
+        "https://px.reklam.com/p?uid=a81f&dl=https%3A%2F%2Fornek.com.tr%2Fhaber",
+        "image",
+        "GET",
+        "1.2.3.4",
+        "https://ornek.com.tr/haber",
+    )
+    assert istek["alan_adi"] == "reklam.com"
+    assert istek["ip"] == "1.2.3.4"
+    assert istek["tur"] == "image"
+    assert istek["yontem"] == "GET"
+    assert istek["parametreler"] == {"uid": "a81f", "dl": "https://ornek.com.tr/haber"}
+    assert istek["govde_parametreleri"] == {}
+    assert istek["referrer"] == "https://ornek.com.tr/haber"
+
+
+def test_istegi_cevir_parametresiz():
+    # Adreste '?' yoksa parametreler boş sözlük olmalı, referrer yoksa None kalmalı
+    istek = istegi_cevir("https://cdn.ornek.com/logo.png", "image", "GET", None, None)
+    assert istek["parametreler"] == {}
+    assert istek["referrer"] is None
+    assert istek["ip"] is None
+
+
 def test_siteyi_ac_basarili():
     # İnternet gerektirmeyen küçük bir sayfa; beklemeyi 0 yapıyoruz ki test hızlı olsun
     url = "data:text/html,<title>Deneme Sayfasi</title>"
@@ -46,10 +72,12 @@ def test_siteyi_ac_basarili():
     assert sonuc["basarili"] is True
     assert sonuc["baslik"] == "Deneme Sayfasi"
     assert sonuc["cerezler"] == []
+    # data: adresleri internete çıkmadığı için istek listesi boş kalmalı
+    assert sonuc["istekler"] == []
 
 
 def test_siteyi_ac_hatali_adres():
     # Var olmayan adres: program çökmemeli, hatayı sonuca yazmalı
     sonuc = siteyi_ac("http://bu-adres-yok-olmali.invalid", bekleme_sn=0)
     assert sonuc["basarili"] is False
-    assert sonuc["hata"] is not None
+    assert sonuc["hata"] is not None 
