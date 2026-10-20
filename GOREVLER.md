@@ -25,7 +25,7 @@
 
 | Görev | Kim | Durum |
 |---|---|---|
-| `tarayici.py`: siteyi "izin yok" durumunda açar, 10 sn bekler, çerez ve istekleri JSON'a yazar | Satı | ⬜ |
+| `tarayici.py`: siteyi "izin yok" durumunda açar, 10 sn bekler, çerez ve istekleri JSON'a yazar | Satı |  ✅ |
 | `1_Site_Raporu.py`: JSON'u okuyup çerez ve istek tablolarını gösterir (örnek veriyle) | Berivan | ✅ |
 | Sayfayı gerçek tarama JSON'uyla dene | Berivan | ⬜ |
 | **Bitti sayılır:** bir site adresi → JSON → ekranda tablo | İkisi | ⬜ |
