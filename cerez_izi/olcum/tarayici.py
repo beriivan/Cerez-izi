@@ -1,8 +1,15 @@
+import json
 import time
+from datetime import datetime
+from pathlib import Path
 from urllib.parse import parse_qsl, urlparse
 
 import tldextract
 from playwright.sync_api import sync_playwright
+
+# Proje kök klasörü: bu dosya cerez_izi/olcum/ içinde, üç klasör yukarısı kök
+KOK_KLASOR = Path(__file__).resolve().parent.parent.parent
+SONUC_KLASORU = KOK_KLASOR / "data" / "sonuclar"
 
 # tldextract internetten liste indirmesin diye pakete gömülü listeyi kullanıyoruz
 alan_adi_ayirici = tldextract.TLDExtract(suffix_list_urls=())
@@ -121,14 +128,59 @@ def siteyi_ac(url, bekleme_sn=10):
     return sonuc
 
 
+def bos_durum():
+    """Henüz ölçülmeyen bir durum (reddet / kabul_et) için boş kayıt."""
+    return {
+        "basarili": False,
+        "cerezler": [],
+        "istekler": [],
+        "izin_istekleri": [],
+        "tcf": None,
+    }
+
+
+def sonucu_json_yap(sonuc):
+    """siteyi_ac sonucunu CLAUDE.md bölüm 5'teki JSON biçimine çevirir."""
+    return {
+        "url": sonuc["url"],
+        "tarih": datetime.now().isoformat(timespec="seconds"),
+        "durumlar": {
+            "izin_yok": {
+                "basarili": sonuc["basarili"],
+                "cerezler": sonuc["cerezler"],
+                "istekler": sonuc["istekler"],
+                "izin_istekleri": [],
+                "tcf": None,
+            },
+            # Faz 2'de doldurulacak
+            "reddet": bos_durum(),
+            "kabul_et": bos_durum(),
+        },
+        "pencere": {"bulundu": False, "reddet_ilk_ekranda": False, "ekran_goruntusu": None},
+        "hata": sonuc["hata"],
+    }
+
+
+def json_kaydet(veri, klasor=SONUC_KLASORU):
+    """JSON verisini klasöre '<alan adı>.json' adıyla yazar, dosya yolunu döndürür."""
+    klasor = Path(klasor)
+    # Klasör yoksa oluştur (data/sonuclar git'e eklenmediği için başka bilgisayarda olmayabilir)
+    klasor.mkdir(parents=True, exist_ok=True)
+    dosya = klasor / (alan_adi_bul(veri["url"]) + ".json")
+    # ensure_ascii=False: Türkçe karakterler bozulmadan yazılsın
+    with open(dosya, "w", encoding="utf-8") as f:
+        json.dump(veri, f, ensure_ascii=False, indent=2)
+    return dosya
+
+
+def siteyi_tara(url, bekleme_sn=10, klasor=SONUC_KLASORU):
+    """Siteyi açar, sonucu JSON'a çevirip dosyaya yazar. Dosya yolunu döndürür."""
+    sonuc = siteyi_ac(url, bekleme_sn)
+    veri = sonucu_json_yap(sonuc)
+    return json_kaydet(veri, klasor)
+
+
 if __name__ == "__main__":
     # Dosya doğrudan çalıştırılınca bir deneme yapar
-    sonuc = siteyi_ac("https://www.metu.edu.tr")
-    print("Başarılı:", sonuc["basarili"])
-    print("Başlık:", sonuc["baslik"])
-    print("Çerez sayısı:", len(sonuc["cerezler"]))
-    print("İstek sayısı:", len(sonuc["istekler"]))
-    # Ekran dolmasın diye sadece ilk 10 isteği yazdırıyoruz
-    for istek in sonuc["istekler"][:10]:
-        print(istek["yontem"], istek["tur"], istek["alan_adi"], istek["ip"])
-    print("Hata:", sonuc["hata"])
+    dosya = siteyi_tara("https://www.metu.edu.tr")
+    print("JSON yazıldı:", dosya)
