@@ -1,10 +1,42 @@
 import sys
+import time
 from pathlib import Path
+from types import SimpleNamespace
 
 # cerez_izi/olcum klasörünü import edebilmek için yola ekliyoruz
 sys.path.append(str(Path(__file__).parent.parent / "cerez_izi" / "olcum"))
 
-from tarayici import siteyi_ac
+from tarayici import alan_adi_bul, cerezleri_oku, siteyi_ac, ucuncu_taraf_mi
+
+
+def test_alan_adi_bul():
+    # Alt alan adı atılır, ana alan adı kalır
+    assert alan_adi_bul("https://px.reklam.com/p?id=1") == "reklam.com"
+    # Çerez alan adlarının başındaki nokta atılır
+    assert alan_adi_bul(".reklam.com") == "reklam.com"
+    # .edu.tr gibi iki parçalı uzantılar doğru ele alınır
+    assert alan_adi_bul("https://www.metu.edu.tr") == "metu.edu.tr"
+
+
+def test_ucuncu_taraf_mi():
+    site = "https://www.metu.edu.tr"
+    assert ucuncu_taraf_mi(".metu.edu.tr", site) is False
+    assert ucuncu_taraf_mi(".twitter.com", site) is True
+
+
+def test_cerezleri_oku():
+    # Gerçek tarayıcı açmadan, sahte bir oturum nesnesiyle deniyoruz
+    sahte_cerezler = [
+        {"name": "oturum", "domain": ".metu.edu.tr", "expires": -1},
+        {"name": "takip", "domain": ".reklam.com", "expires": time.time() + 10 * 86400 + 100},
+    ]
+    sahte_baglam = SimpleNamespace(cookies=lambda: sahte_cerezler)
+
+    sonuc = cerezleri_oku(sahte_baglam, "https://www.metu.edu.tr")
+
+    assert sonuc[0] == {"ad": "oturum", "alan_adi": ".metu.edu.tr", "ucuncu_taraf": False, "sure_gun": 0}
+    assert sonuc[1]["ucuncu_taraf"] is True
+    assert sonuc[1]["sure_gun"] == 10
 
 
 def test_siteyi_ac_basarili():
@@ -13,6 +45,7 @@ def test_siteyi_ac_basarili():
     sonuc = siteyi_ac(url, bekleme_sn=0)
     assert sonuc["basarili"] is True
     assert sonuc["baslik"] == "Deneme Sayfasi"
+    assert sonuc["cerezler"] == []
 
 
 def test_siteyi_ac_hatali_adres():
