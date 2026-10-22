@@ -49,7 +49,67 @@ def cerezleri_oku(baglam, site_url):
     return cerezler
 
 
-def istegi_cevir(url, tur, yontem, ip, referrer):
+def ic_json_ac(deger):
+    """Değer içinde JSON metni/sözlük varsa sözlüğe açar; değilse None döner."""
+    if isinstance(deger, dict):
+        return deger or None
+    if not isinstance(deger, str):
+        return None
+    metin = deger.strip()
+    if not metin.startswith(("{", "[")):
+        return None
+    try:
+        veri = json.loads(metin)
+    except ValueError:
+        return None
+    # Toplu gönderimlerde (liste) ilk kaydın anahtarlarına bakıyoruz
+    if isinstance(veri, list) and veri and isinstance(veri[0], dict):
+        veri = veri[0]
+    if isinstance(veri, dict) and veri:
+        return veri
+    return None
+
+
+def deger_kisalt(deger):
+    """Değeri metne çevirir, dosya şişmesin diye 200 karaktere kısaltır."""
+    if not isinstance(deger, str):
+        deger = json.dumps(deger, ensure_ascii=False)
+    return deger[:200]
+
+
+def govde_parametreleri_bul(govde_metni):
+    """POST gövdesindeki anahtar-değer çiftlerini sözlük yapar (JSON veya form ise).
+
+    Değeri JSON olan anahtarlar bir seviye açılır: ids -> ids.uid, ids.sid ...
+    """
+    if not govde_metni:
+        return {}
+
+    sozluk = {}
+    try:
+        veri = json.loads(govde_metni)
+        # Toplu gönderimlerde (liste) ilk kaydın anahtarlarına bakıyoruz
+        if isinstance(veri, list) and veri and isinstance(veri[0], dict):
+            veri = veri[0]
+        if isinstance(veri, dict):
+            sozluk = veri
+    except ValueError:
+        # JSON değilse form biçimini dene: a=1&b=2
+        sozluk = dict(parse_qsl(govde_metni))
+
+    sonuc = {}
+    for anahtar, deger in sozluk.items():
+        anahtar = str(anahtar)
+        ic = ic_json_ac(deger)
+        if ic:
+            for alt_anahtar, alt_deger in ic.items():
+                sonuc[anahtar + "." + str(alt_anahtar)] = deger_kisalt(alt_deger)
+        else:
+            sonuc[anahtar] = deger_kisalt(deger)
+    return sonuc
+
+
+def istegi_cevir(url, tur, yontem, ip, referrer, govde_metni=None):
     """Bir ağ isteğinin bilgilerini bölüm 5'teki JSON biçimine çevirir."""
     # Adresin '?' sonrasındaki kısmı: ?uid=a81f&dl=... -> {"uid": "a81f", "dl": "..."}
     parametreler = dict(parse_qsl(urlparse(url).query))
@@ -60,8 +120,7 @@ def istegi_cevir(url, tur, yontem, ip, referrer):
         "tur": tur,
         "yontem": yontem,
         "parametreler": parametreler,
-        # POST gövdesi Faz 2'de eklenecek, şimdilik boş
-        "govde_parametreleri": {},
+        "govde_parametreleri": govde_parametreleri_bul(govde_metni),
         "referrer": referrer,
     }
 
