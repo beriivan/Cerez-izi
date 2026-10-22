@@ -36,7 +36,7 @@
 |---|---|---|
 | `buton_bulucu.py`: (1) `__tcfapi`, (2) Consent-O-Matic, (3) metin arama | Satı | ⬜ |
 | `tarayici.py` üç durumu ayrı temiz oturumlarda çalıştırır | Satı | ✅ |
-| URL parametreleri, POST gövdesi ve referrer'ı JSON'a kaydeder | Satı | ⬜ |
+| URL parametreleri, POST gövdesi ve referrer'ı JSON'a kaydeder | Satı | ✅ |
 | `tcf_okuyucu.py`: `__tcfapi('getTCData')` ile izin kaydı | Satı | ⬜ |
 | Tarayıcı izin isteklerini (konum, bildirim, kamera, mikrofon) yakalar | Satı | ⬜ |
 | `takipci.py`: alan adı → şirket + kategori (Tracker Radar, EasyPrivacy) | Berivan | ✅ |
