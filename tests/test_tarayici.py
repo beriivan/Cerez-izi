@@ -136,3 +136,74 @@ def test_siteyi_tara(tmp_path, monkeypatch):
     dosya = siteyi_tara("https://www.ornek.com.tr", bekleme_sn=0, klasor=tmp_path)
     assert dosya.name == "ornek.com.tr.json"
     assert dosya.exists()
+
+
+from tarayici import govde_parametreleri_bul
+
+
+def test_govde_json():
+    govde = '{"uid": "a1", "sayfa": "https://x.com", "sayi": 5}'
+    # Sayı gibi metin olmayan değerler metne çevrilir
+    assert govde_parametreleri_bul(govde) == {"uid": "a1", "sayfa": "https://x.com", "sayi": "5"}
+
+
+def test_govde_form():
+    assert govde_parametreleri_bul("a=1&b=2") == {"a": "1", "b": "2"}
+
+
+def test_govde_liste():
+    # Toplu gönderimlerde ilk kaydın anahtarları alınır
+    assert govde_parametreleri_bul('[{"id": "z"}, {"id": "y"}]') == {"id": "z"}
+
+
+def test_govde_bos():
+    assert govde_parametreleri_bul(None) == {}
+    assert govde_parametreleri_bul("") == {}
+
+
+def test_govde_uzun_deger_kisalir():
+    govde = '{"k": "' + "x" * 500 + '"}'
+    assert len(govde_parametreleri_bul(govde)["k"]) == 200
+
+
+def test_govde_anlamsiz_metin():
+    # JSON da form da değilse çökmemeli, boş sözlük dönmeli
+    assert govde_parametreleri_bul("merhaba") == {}
+
+
+def test_istegi_cevir_govdeli():
+    istek = istegi_cevir("https://px.reklam.com/c", "xhr", "POST", "1.2.3.4", None, '{"em": "abc"}')
+    assert istek["govde_parametreleri"] == {"em": "abc"}
+
+
+from tarayici import ic_json_ac
+
+
+def test_ic_json_ac():
+    assert ic_json_ac('{"uid": "a"}') == {"uid": "a"}
+    # Listede ilk kaydın anahtarları alınır
+    assert ic_json_ac('[{"id": "z"}, {"id": "y"}]') == {"id": "z"}
+    # JSON olmayan, boş ya da sayı olan değerler açılmaz
+    assert ic_json_ac("tr") is None
+    assert ic_json_ac("132") is None
+    assert ic_json_ac("{}") is None
+    assert ic_json_ac("{bozuk json") is None
+    assert ic_json_ac(5) is None
+
+
+def test_govde_ic_ice_json_acilir():
+    # Milliyet'te görülen biçim: değeri JSON metni olan anahtarlar
+    govde = '{"ids": "{\\"uid\\": \\"a1\\", \\"sid\\": \\"s9\\"}", "cfgV": "132", "tz": "10800"}'
+    sonuc = govde_parametreleri_bul(govde)
+    assert sonuc["ids.uid"] == "a1"
+    assert sonuc["ids.sid"] == "s9"
+    assert sonuc["cfgV"] == "132"
+    # Açılan anahtarın kendisi (ids) ayrıca kalmaz
+    assert "ids" not in sonuc
+
+
+def test_govde_form_icinde_json():
+    govde = "events=%5B%7B%22code%22%3A%22n%3Avst%22%7D%5D&tz=10800"
+    sonuc = govde_parametreleri_bul(govde)
+    assert sonuc["events.code"] == "n:vst"
+    assert sonuc["tz"] == "10800"
