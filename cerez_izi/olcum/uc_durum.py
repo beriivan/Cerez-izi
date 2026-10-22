@@ -41,7 +41,12 @@ def durumu_olc(url, durum, bekleme_sn=10, tikla_oncesi_bekleme_sn=5):
             adres = yanit.server_addr()
             ip = adres["ipAddress"] if adres else None
             referrer = istek.headers.get("referer")
-            istekler.append(istegi_cevir(istek.url, istek.resource_type, istek.method, ip, referrer))
+                        # POST gövdesi (varsa); okunamayan isteklerde None kalır
+            try:
+                govde = istek.post_data
+            except Exception:
+                govde = None
+            istekler.append(istegi_cevir(istek.url, istek.resource_type, istek.method, ip, referrer, govde))
         except Exception:
             # Tek bir istekte sorun çıkarsa tüm ölçümü bozmasın
             pass
