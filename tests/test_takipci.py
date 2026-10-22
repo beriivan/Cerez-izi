@@ -38,4 +38,5 @@ def test_takipci_bul():
     # Büyük harf ve baştaki nokta sorun olmamalı
     assert takipci_bul(".Reklam.com", liste)["sirket"] == "Reklam"
     # Listede olmayan alan adı
-    assert takipci_bul("yok-boyle-site.com", liste) == {"sirket": "Bilinmiyor", "kategoriler": []}
+    assert takipci_bul(
+        "yok-boyle-site.com", liste) == {"sirket": "Bilinmiyor", "kategoriler": []}
