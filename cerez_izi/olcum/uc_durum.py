@@ -6,6 +6,7 @@ from datetime import datetime
 from playwright.sync_api import sync_playwright
 
 from buton_bulucu import KABUL_KELIMELERI, REDDET_KELIMELERI, buton_tikla
+from izin_yakalayici import izin_yakalayici_ekle, izinleri_oku
 from tarayici import SONUC_KLASORU, cerezleri_oku, istegi_cevir, json_kaydet
 
 DURUMLAR = ["izin_yok", "reddet", "kabul_et"]
@@ -56,6 +57,7 @@ def durumu_olc(url, durum, bekleme_sn=10, tikla_oncesi_bekleme_sn=5):
             tarayici = p.chromium.launch(headless=True)
             # Her durum için yeni context: çerezler boş başlar, durumlar birbirine karışmaz
             baglam = tarayici.new_context()
+            izin_yakalayici_ekle(baglam)
             sayfa = baglam.new_page()
             sayfa.on("response", yanit_geldi)
 
@@ -76,6 +78,7 @@ def durumu_olc(url, durum, bekleme_sn=10, tikla_oncesi_bekleme_sn=5):
                 # Tıklamadan sonra takipçi isteklerinin gelmesi için bekle
                 sayfa.wait_for_timeout(bekleme_sn * 1000)
                 sonuc["cerezler"] = cerezleri_oku(baglam, url)
+                sonuc["izin_istekleri"] = izinleri_oku(sayfa)
                 sonuc["istekler"] = istekler
                 sonuc["basarili"] = True
             tarayici.close()
