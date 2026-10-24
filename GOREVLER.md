@@ -40,7 +40,8 @@
 | `tcf_okuyucu.py`: `__tcfapi('getTCData')` ile izin kaydı | Satı | ⬜ |
 | Tarayıcı izin isteklerini (konum, bildirim, kamera, mikrofon) yakalar | Satı | ⬜ |
 | `takipci.py`: alan adı → şirket + kategori (Tracker Radar, EasyPrivacy) | Berivan | ✅ |
-| `veritabani.py`: sonuçları SQLite'a yazar | Berivan | ⬜ |
+| `veritabani.py`: `taramalar` tablosu (oluştur, kaydet, oku) + testleri | Berivan | ✅ |
+| `veritabani.py`: diğer tablolar (`takipciler` vb.) + JSON'u veritabanına yazan fonksiyon | Berivan | ⬜ |
 | Testler: `test_takipci.py`, `test_buton_bulucu.py` | İkisi | ⬜ |
 | **Bitti sayılır:** 5 sitede üç durumun karşılaştırması veritabanında | İkisi | ⬜ |
 
