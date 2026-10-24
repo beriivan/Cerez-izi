@@ -28,7 +28,7 @@
 | `tarayici.py`: siteyi "izin yok" durumunda açar, 10 sn bekler, çerez ve istekleri JSON'a yazar | Satı |  ✅ |
 | `1_Site_Raporu.py`: JSON'u okuyup çerez ve istek tablolarını gösterir (örnek veriyle) | Berivan | ✅ |
 | Sayfayı gerçek tarama JSON'uyla dene | Berivan | ✅  |
-| **Bitti sayılır:** bir site adresi → JSON → ekranda tablo | İkisi | ⬜ |
+| **Bitti sayılır:** bir site adresi → JSON → ekranda tablo | İkisi | ✅ |
 
 ## Faz 2 — Üç durum ve takipçi eşleştirme (2–8 Kasım)
 
@@ -41,7 +41,7 @@
 | Tarayıcı izin isteklerini (konum, bildirim, kamera, mikrofon) yakalar | Satı | ✅ |
 | `takipci.py`: alan adı → şirket + kategori (Tracker Radar, EasyPrivacy) | Berivan | ✅ |
 | `veritabani.py`: `taramalar` tablosu (oluştur, kaydet, oku) + testleri | Berivan | ✅ |
-| `veritabani.py`: diğer tablolar (`takipciler` vb.) + JSON'u veritabanına yazan fonksiyon | Berivan | ⬜ |
+| `veritabani.py`: diğer tablolar (`takipciler` vb.) + JSON'u veritabanına yazan fonksiyon | Berivan | ✅ |
 | Testler: `test_takipci.py`, `test_buton_bulucu.py` | İkisi | ⬜ |
 | **Bitti sayılır:** 5 sitede üç durumun karşılaştırması veritabanında | İkisi | ⬜ |
 

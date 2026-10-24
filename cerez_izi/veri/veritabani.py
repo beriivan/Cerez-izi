@@ -5,6 +5,7 @@ import sqlite3
 from pathlib import Path
 
 from cerez_izi.analiz.takipci import takipci_bul, tracker_radar_oku
+from cerez_izi.olcum.tarayici import alan_adi_bul
 
 
 
@@ -89,6 +90,10 @@ def sonucu_kaydet(json_yolu, kategori, yol=VERITABANI_YOLU, liste=None):
     if liste is None:
         liste = tracker_radar_oku()
 
+    # Ziyaret edilen sitenin kendi alan adını buluyoruz (örn. "hurriyet.com.tr").
+    # Sitenin kendisine giden istekler takipçi sayılmaz.
+    site_alan_adi = alan_adi_bul(tarama["url"])
+
     # Üç durumu (izin_yok, reddet, kabul_et) sırayla geziyoruz.
     for durum, veri in tarama["durumlar"].items():
         # Aynı alan adı çok kez istek atabilir, her birini bir kere yazmak için listeliyoruz.
@@ -97,6 +102,12 @@ def sonucu_kaydet(json_yolu, kategori, yol=VERITABANI_YOLU, liste=None):
         for istek in veri["istekler"]:
             alan_adi = istek["alan_adi"]
             # Bu alan adını bu durumda zaten yazdıysak atla.
+
+            # İstek sitenin kendi alan adına gidiyorsa takipçi değildir, atla.
+            if alan_adi == site_alan_adi:
+                continue
+
+
             if alan_adi in gorulenler:
                 continue
             gorulenler.add(alan_adi)
