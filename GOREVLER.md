@@ -49,7 +49,7 @@
 
 | Görev | Kim | Durum |
 |---|---|---|
-| `bilgi_turleri.py`: istek parametreleri → bilgi türü | Berivan | ⬜ |
+| `bilgi_turleri.py`: istek parametreleri → bilgi türü | Berivan |✅  |
 | `ulke.py` (GeoLite2) | Berivan | ⬜ |
 | `puanlama.py` (A–E notu) | Berivan | ⬜ |
 | Rapor sayfası: not, üç durum kartı, "Neye izin verdiniz?", "Hangi bilgileriniz gönderildi?", tarayıcı izinleri, şirket tablosu, ülkeler, sorunlar, sade Türkçe özet | Berivan | ⬜ |
