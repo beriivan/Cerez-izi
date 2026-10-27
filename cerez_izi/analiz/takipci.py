@@ -44,6 +44,21 @@ def takipci_bul(alan_adi, liste):
         return liste[alan_adi]
     return {"sirket": "Bilinmiyor", "kategoriler": []}
 
+def durum_sirketleri(istekler,site_alan_adi,liste):
+    sirketler=set()
+    for istek in istekler:
+        alan_adi = istek["alan_adi"]
+        if alan_adi ==site_alan_adi:
+            continue
+
+        sirket = takipci_bul(alan_adi, liste)["sirket"]
+        if sirket=="Bilinmiyor":
+            sirket=alan_adi
+        sirketler.add(sirket)
+    return sirketler
+
+
+
 
 if __name__ == "__main__":
 
