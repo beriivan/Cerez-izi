@@ -4,7 +4,7 @@ from pathlib import Path
 # Proje kökünü yola ekliyoruz ki cerez_izi paketini import edebilelim
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 
-from cerez_izi.analiz.bilgi_turleri import anahtar_turu_bul,istek_bilgi_turleri
+from cerez_izi.analiz.bilgi_turleri import anahtar_turu_bul,istek_bilgi_turleri,durum_bilgi_sirketleri
 
 def test_anahtar_turu_bul():
     # Her bilgi türünden bir örnek parametre: doğru türü bulmalı.
@@ -27,3 +27,16 @@ def test_istek_bilgi_turleri():
     istek_post={"parametreler":{},"govde_parametreleri":{"email":"x"}}
     assert istek_bilgi_turleri(istek_post) == {"kisisel"}
     assert istek_bilgi_turleri({"parametreler":{},"govde_parametreleri":{}})==set()
+
+def test_durum_bilgi_sirketleri():
+        liste = {"reklam.com": {"sirket": "Reklam", "kategoriler": []}}
+        istekler = [
+            # Takipçi şirkete kimlik ve sayfa gidiyor.
+            {"alan_adi": "reklam.com", "parametreler": {"uid": "1", "dl": "x"}, "govde_parametreleri": {}},
+            # Sitenin kendisi: sayılmamalı.
+            {"alan_adi": "ornek.com.tr", "parametreler": {"uid": "1"}, "govde_parametreleri": {}},
+            # Şirketi bilinmeyen alan adına cihaz bilgisi gidiyor.
+            {"alan_adi": "baska.com", "parametreler": {"sr": "1"}, "govde_parametreleri": {}},
+        ]
+        sonuc = durum_bilgi_sirketleri(istekler, "ornek.com.tr", liste)
+        assert sonuc == {"kimlik": {"Reklam"}, "sayfa": {"Reklam"}, "cihaz": {"baska.com"}}

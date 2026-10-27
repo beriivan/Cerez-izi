@@ -3,7 +3,7 @@
 
 # Her bilgi türü için, o türe işaret eden parametre adları.
 # Adlar küçük harfle yazılı, karşılaştırırken de küçük harfe çevireceğiz.
-
+from cerez_izi.analiz.takipci import takipci_bul
 BILGI_TURLERI = {
     "sayfa":["dl","url","u","page","href","location","page_url"],
     "referrer": ["dr", "ref", "referrer", "referer"],
@@ -12,6 +12,16 @@ BILGI_TURLERI = {
     "konum": ["lat", "lon", "lng", "geo", "city"],
     "kisisel": ["em", "email", "ph", "phone"],
 }
+
+BILGI_ADLARI={
+    "sayfa": "Ziyaret ettiğiniz sayfa",
+    "referrer": "Nereden geldiğiniz",
+    "kimlik": "Sizi tanıyan kimlik numarası",
+    "cihaz": "Cihaz ve tarayıcı bilgisi",
+    "konum": "Konum",
+    "kisisel": "E-posta / telefon (şifrelenmiş)",
+}
+
 def anahtar_turu_bul(anahtar):
     anahtar=anahtar.lower()
     # Her bilgi türünü ve ona ait parametre listesini geziyoruz.
@@ -37,3 +47,28 @@ def istek_bilgi_turleri(istek):
                 turler.add(tur)
 
     return turler
+
+def durum_bilgi_sirketleri(istekler, site_alan_adi, liste):
+    # Sonuç: her bilgi türü için, o bilgiyi alan şirketlerin kümesi.
+    sonuc = {}
+
+    for istek in istekler:
+        alan_adi = istek["alan_adi"]
+
+        # Sitenin kendi alan adına giden istek takipçi sayılmaz, atla.
+        if alan_adi == site_alan_adi:
+            continue
+
+        # İsteğin gittiği şirketi buluyoruz; bilinmiyorsa alan adını kullanıyoruz.
+        sirket = takipci_bul(alan_adi, liste)["sirket"]
+        if sirket == "Bilinmiyor":
+            sirket = alan_adi
+
+        # Bu istek hangi bilgi türlerini taşıyor? Her tür için şirketi o türün kümesine ekliyoruz.
+        for tur in istek_bilgi_turleri(istek):
+            if tur not in sonuc:
+                sonuc[tur] = set()
+            sonuc[tur].add(sirket)
+
+    return sonuc
+

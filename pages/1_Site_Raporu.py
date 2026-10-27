@@ -7,6 +7,9 @@ import streamlit as st #web arayüzü için
 from pathlib import Path
 from cerez_izi.analiz.takipci import durum_sirketleri, tracker_radar_oku
 from cerez_izi.olcum.tarayici import alan_adi_bul
+from cerez_izi.analiz.bilgi_turleri import durum_bilgi_sirketleri, BILGI_ADLARI
+from cerez_izi.analiz.puanlama import not_hesapla
+
 
 st.title("Site Raporu")
 # data/sonuclar klasöründeki tarama dosyalarını buluyoruz (.json uzantılı olanlar).
@@ -35,26 +38,82 @@ with open(secilen_dosya, encoding="utf-8") as dosya:
 st.write("Site :",tarama["url"])
 st.write("Tarih :",tarama["tarih"])
 
-# Özet cümlesi için şirket listesini ve sitenin kendi alan adını hazırlıyoruz.
+# Özet için şirket listesini ve sitenin kendi alan adını hazırlıyoruz.
 liste = liste_yukle()
 site_alan_adi = alan_adi_bul(tarama["url"])
 
-# Hiçbir şeye tıklamadan kaç şirket/alan adına istek gitti?
-izin_yok_sayisi = len(durum_sirketleri(tarama["durumlar"]["izin_yok"]["istekler"], site_alan_adi, liste))
-
-# "Reddet" durumu ölçülebildiyse ayrıca sayıyoruz.
+# Sonraki bölümlerde kullanacağız.
 reddet = tarama["durumlar"]["reddet"]
+
+# Her durum için kaç şirket/alan adına istek gittiğini sayıyoruz.
+# Durum ölçülemediyse (çerez penceresi bulunamadı) sayı yerine None (yani "yok") yazıyoruz.
+sayilar = {}
+for durum in ("izin_yok", "reddet", "kabul_et"):
+    veri = tarama["durumlar"][durum]
+    if veri["basarili"]:
+        sayilar[durum] = len(durum_sirketleri(veri["istekler"], site_alan_adi, liste))
+    else:
+        sayilar[durum] = None
+
+
+# Kartta gösterilecek yazıyı hazırlayan küçük yardımcı: sayı varsa "87 şirket", yoksa "ölçülemedi".
+def sayi_yazisi(sayi):
+    if sayi is None:
+        return "ölçülemedi"
+    return f"{sayi} şirket"
+
+
+# Hangi bilgi türünü hangi şirketler aldı? Hem not hem de aşağıdaki tablo bunu kullanıyor.
+izin_yok_bilgi = durum_bilgi_sirketleri(tarama["durumlar"]["izin_yok"]["istekler"], site_alan_adi, liste)
+# Reddet ölçülebildiyse onu da hesaplıyoruz, ölçülemediyse boş sözlük kullanıyoruz.
 if reddet["basarili"]:
-    reddet_sayisi = len(durum_sirketleri(reddet["istekler"], site_alan_adi, liste))
-    st.info(
-        f"Siz hiçbir şeye tıklamadan {izin_yok_sayisi} şirket ve alan adıyla bağlantı kuruldu. "
-        f"\"Reddet\" dediğinizde bile {reddet_sayisi} tanesine istek gönderilmeye devam etti."
-    )
+    reddet_bilgi = durum_bilgi_sirketleri(reddet["istekler"], site_alan_adi, liste)
 else:
-    st.info(
-        f"Siz hiçbir şeye tıklamadan {izin_yok_sayisi} şirket ve alan adıyla bağlantı kuruldu. "
-        "\"Reddet\" durumu ölçülemedi (çerez penceresi bulunamadı)."
+    reddet_bilgi = {}
+
+# Gizlilik notu: puanlama kurallarına göre harf ve nedenleri hesaplıyoruz.
+# "izin_yok" ölçülemediyse sayı None olur; not_hesapla sayı beklediği için 0 veriyoruz.
+# set(reddet_bilgi): sözlükten bilgi türlerinin (anahtarların) kümesini yapar.
+harf, nedenler = not_hesapla(sayilar["izin_yok"] or 0, sayilar["reddet"], set(reddet_bilgi))
+
+# Notu ve üç durumu yan yana dört büyük kart olarak gösteriyoruz.
+not_kart, kart1, kart2, kart3 = st.columns(4)
+not_kart.metric("Gizlilik notu", harf)
+kart1.metric("Hiçbir şeye tıklamadan", sayi_yazisi(sayilar["izin_yok"]))
+kart2.metric("\"Reddet\" dedikten sonra", sayi_yazisi(sayilar["reddet"]))
+kart3.metric("\"Kabul et\" dedikten sonra", sayi_yazisi(sayilar["kabul_et"]))
+
+# "Reddet" ölçülebildiyse ve hâlâ istek gidiyorsa ana bulguyu kırmızı kutuda gösteriyoruz.
+if sayilar["reddet"] is not None and sayilar["reddet"] > 0:
+    st.error(
+        f"\"Reddet\" dediniz ama {sayilar['reddet']} şirket ve alan adına istek gönderilmeye devam edildi. "
+        "Bu bir olası ihlaldir."
     )
+# Notun nedenlerini açılır bölümde gösteriyoruz.
+with st.expander("Bu not neden verildi?"):
+    if not nedenler:
+        st.write("Takipçi şirketlere veri gönderildiğine dair bulgu yok.")
+    else:
+        for neden in nedenler:
+            st.write("• " + neden)
+# "Hangi bilgileriniz gönderildi?" tablosu: her bilgi türünü kaç şirket aldı?
+st.subheader("Hangi bilgileriniz gönderildi?")
+
+satirlar =[]
+for tur ,ad in BILGI_ADLARI.items():
+    satir={
+        "Bilgi":ad,
+        "Hiçbir şeye tıklamadan": f"{len(izin_yok_bilgi.get(tur, set()))} şirket",
+    }
+    if reddet["basarili"]:
+        satir["\"Reddet\" sonrası"] = f"{len(reddet_bilgi.get(tur, set()))} şirket"
+    satirlar.append(satir)
+
+st.dataframe(pd.DataFrame(satirlar), hide_index=True)
+
+
+
+
 
 # 3) Hangi durumu göstereceğimizi kullanıcıya seçtir
 durum_adlari ={
@@ -67,16 +126,39 @@ secilen= st.sidebar.selectbox(
     list(durum_adlari.keys()),
 #seçenekler: izin_yok, reddet, kabul_et
     format_func=lambda x:durum_adlari[x],)
-# 4) Seçilen durumun çerez listesini al ve tabloya çevir
-cerezler=tarama["durumlar"][secilen]["cerezler"]
-tablo=pd.DataFrame(cerezler)
-# 5) Başlık ve tabloyu göster
+# 4) Çerezler: önce sade bir özet cümlesi, sonra sade başlıklı tablo.
+cerezler = tarama["durumlar"][secilen]["cerezler"]
 st.subheader("Çerezler")
-st.dataframe(tablo)
-# 6) Seçilen durumun isteklerini al ve tablo olarak göster
-st.subheader("İstekler")
-istekler=tarama["durumlar"][secilen]["istekler"]
-st.dataframe(istekler)
+
+# Hiç çerez yoksa (ya da bu durum ölçülemediyse) kısa bir not yazıp tabloyu atlıyoruz.
+if not cerezler:
+    st.write("Bu durumda tarayıcınıza çerez yazılmadı (ya da bu durum ölçülemedi).")
+else:
+    tablo = pd.DataFrame(cerezler)
+
+    # Başka şirketlere ait (üçüncü taraf) çerezleri sayıyoruz.
+    baska_sayisi = int(tablo["ucuncu_taraf"].sum())
+    st.write(f"{len(tablo)} çerezin {baska_sayisi} tanesi ziyaret ettiğiniz siteye değil, başka şirketlere ait.")
+
+    # Başka şirketlere ait çerezler tablonun en üstünde görünsün.
+    tablo = tablo.sort_values("ucuncu_taraf", ascending=False)
+
+    # True/False yerine Evet/Hayır yazıyoruz.
+    tablo["ucuncu_taraf"] = tablo["ucuncu_taraf"].map({True: "Evet", False: "Hayır"})
+
+    # Sütun adlarını sade Türkçeye çeviriyoruz.
+    tablo = tablo.rename(columns={
+        "ad": "Çerez adı",
+        "alan_adi": "Kimin çerezi",
+        "ucuncu_taraf": "Başka bir şirket mi?",
+        "sure_gun": "Kaç gün kalır",
+    })
+    st.dataframe(tablo, hide_index=True)
+
+# 5) İstek tablosu teknik, sıradan kullanıcı için değil: açılır bölümün içine koyuyoruz.
+with st.expander("Teknik ayrıntılar: sitenin yaptığı bütün istekler"):
+    istekler = tarama["durumlar"][secilen]["istekler"]
+    st.dataframe(istekler)
 
 
 
