@@ -29,3 +29,31 @@ def not_hesapla(izin_yok_sayisi, reddet_sayisi, reddet_bilgi_turleri):
 
     # Sıra numarasını harfe çeviriyoruz: HARFLER[4] = "E".
     return HARFLER[sira], nedenler
+def ozet_yaz(izin_yok_sayisi, reddet_sayisi,reddet_bilgi_turleri):
+    cumleler=[]
+    #hiçbir seye tıklanmadan ne oldu
+    if izin_yok_sayisi > 0:
+        cumleler.append(f"Siteye girer girmez,hiçbir şeye tıklamdan {izin_yok_sayisi} şirkete istek gitti.")
+    else:
+        cumleler.append("Siteye girer girmez takipçi şirketlere istek gitmedi.")
+
+    # İkinci cümle: "Reddet" dedikten sonra ne oldu? None = ölçülemedi.
+    if reddet_sayisi is None :
+        cumleler.append("\"Reddet\" durumu ölçülemedi.")
+    elif reddet_sayisi > 0:
+        cumleler.append(
+            f"\"Reddet\" dediğinizde bile {reddet_sayisi} şirkete istek gitmeye devam etti. Bu olası bir ihlaldir.")
+    else:
+        cumleler.append("\"Reddet\" dedikten sonra takipçi şirketlere istek gitmedi.")
+
+        # Üçüncü cümle: "Reddet" sonrası hangi önemli bilgiler gitti?
+    gidenler = []
+    if "kimlik" in reddet_bilgi_turleri:
+        gidenler.append("sizi tanıyan kimlik numaranız")
+    if "sayfa" in reddet_bilgi_turleri:
+        gidenler.append("ziyaret ettiğiniz sayfa")
+    if gidenler:
+        cumleler.append("\"Reddet\" sonrası " + " ve ".join(gidenler) + " da gönderildi.")
+
+    # Cümleleri tek bir yazıda birleştiriyoruz.
+    return " ".join(cumleler)

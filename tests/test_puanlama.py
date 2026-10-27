@@ -1,5 +1,6 @@
 import sys
 from pathlib import Path
+from cerez_izi.analiz.puanlama import not_hesapla, ozet_yaz
 
 # Proje kökünü yola ekliyoruz ki cerez_izi paketini import edebilelim
 sys.path.append(str(Path(__file__).resolve().parent.parent))
@@ -44,3 +45,22 @@ def test_hepsi_birlikte_e_ve_uc_neden():
     harf, nedenler = not_hesapla(87, 76, {"kimlik", "sayfa"})
     assert harf == "E"
     assert len(nedenler) == 3
+
+def test_ozet_yaz_reddet_sonrasi_veri_gidiyor():
+    # 87 şirket, reddet sonrası 76 şirket ve kimlik gidiyor.
+    ozet = ozet_yaz(87, 76, {"kimlik"})
+    assert "87 şirkete" in ozet
+    assert "76 şirkete" in ozet
+    assert "kimlik numaranız" in ozet
+
+
+def test_ozet_yaz_temiz_site():
+    # Hiç takipçi yok: "gitmedi" cümleleri, kimlik/sayfa cümlesi yok.
+    ozet = ozet_yaz(0, 0, set())
+    assert "gitmedi" in ozet
+    assert "gönderildi" not in ozet
+
+
+def test_ozet_yaz_reddet_olculemedi():
+    # Reddet ölçülemediyse (None) bunu söylemeli.
+    assert "ölçülemedi" in ozet_yaz(5, None, set())

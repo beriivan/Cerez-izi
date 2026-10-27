@@ -9,7 +9,9 @@ from cerez_izi.analiz.takipci import durum_sirketleri, tracker_radar_oku
 from cerez_izi.olcum.tarayici import alan_adi_bul
 from cerez_izi.analiz.bilgi_turleri import durum_bilgi_sirketleri, BILGI_ADLARI
 from cerez_izi.analiz.puanlama import not_hesapla
-
+from cerez_izi.analiz.takipci import durum_sirketleri, tracker_radar_oku, sirket_tablosu
+from cerez_izi.analiz.puanlama import not_hesapla, ozet_yaz
+from cerez_izi.analiz.bilgi_turleri import durum_bilgi_sirketleri,BILGI_ADLARI,izin_adlari_bul
 
 st.title("Site Raporu")
 # data/sonuclar klasöründeki tarama dosyalarını buluyoruz (.json uzantılı olanlar).
@@ -83,6 +85,13 @@ kart1.metric("Hiçbir şeye tıklamadan", sayi_yazisi(sayilar["izin_yok"]))
 kart2.metric("\"Reddet\" dedikten sonra", sayi_yazisi(sayilar["reddet"]))
 kart3.metric("\"Kabul et\" dedikten sonra", sayi_yazisi(sayilar["kabul_et"]))
 
+
+# Kartların altında sade Türkçe özet.
+st.subheader("Kısaca")
+st.write(ozet_yaz(sayilar["izin_yok"] or 0, sayilar["reddet"], set(reddet_bilgi)))
+
+
+
 # "Reddet" ölçülebildiyse ve hâlâ istek gidiyorsa ana bulguyu kırmızı kutuda gösteriyoruz.
 if sayilar["reddet"] is not None and sayilar["reddet"] > 0:
     st.error(
@@ -126,6 +135,35 @@ secilen= st.sidebar.selectbox(
     list(durum_adlari.keys()),
 #seçenekler: izin_yok, reddet, kabul_et
     format_func=lambda x:durum_adlari[x],)
+
+# Şirket tablosu: seçilen durumda veri alan şirketler ve ne iş yaptıkları.
+st.subheader("Verileriniz hangi şirketlere gitti?")
+sirket_satirlari = sirket_tablosu(tarama["durumlar"][secilen]["istekler"], site_alan_adi, liste)
+
+# Hiç şirket yoksa (ya da durum ölçülemediyse) kısa bir not yazıyoruz.
+if not sirket_satirlari:
+    st.write("Bu durumda takipçi şirkete istek gitmedi (ya da bu durum ölçülemedi).")
+else:
+    st.write(f"{len(sirket_satirlari)} şirkete istek gitti.")
+    sirket_df = pd.DataFrame(sirket_satirlari)
+    # Sütun adlarını sade Türkçeye çeviriyoruz.
+    sirket_df = sirket_df.rename(columns={
+        "sirket": "Şirket",
+        "grup": "Ne iş yapıyor?",
+        "alan_adi_sayisi": "Kaç adrese bağlandı",
+    })
+    st.dataframe(sirket_df, hide_index=True)
+
+# Tarayıcı izinleri: site konum, bildirim gibi izinler istedi mi?
+st.subheader("Site sizden hangi izinleri istedi?")
+izinler = izin_adlari_bul(tarama["durumlar"][secilen]["izin_istekleri"])
+
+# Hiç izin istenmediyse bunu da söylüyoruz, bu da iyi bir haber.
+if not izinler:
+    st.write("Bu durumda site sizden herhangi bir tarayıcı izni istemedi.")
+else:
+    st.write("Site sizden şu izinleri istedi: " + ", ".join(izinler) + ".")
+
 # 4) Çerezler: önce sade bir özet cümlesi, sonra sade başlıklı tablo.
 cerezler = tarama["durumlar"][secilen]["cerezler"]
 st.subheader("Çerezler")
@@ -159,7 +197,6 @@ else:
 with st.expander("Teknik ayrıntılar: sitenin yaptığı bütün istekler"):
     istekler = tarama["durumlar"][secilen]["istekler"]
     st.dataframe(istekler)
-
 
 
 

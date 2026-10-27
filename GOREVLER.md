@@ -51,9 +51,16 @@
 |---|---|---|
 | `bilgi_turleri.py`: istek parametreleri → bilgi türü | Berivan |✅  |
 | `ulke.py` (GeoLite2) | Berivan | ⬜ |
-| `puanlama.py` (A–E notu) | Berivan | ⬜ |
-| Rapor sayfası: not, üç durum kartı, "Neye izin verdiniz?", "Hangi bilgileriniz gönderildi?", tarayıcı izinleri, şirket tablosu, ülkeler, sorunlar, sade Türkçe özet | Berivan | ⬜ |
-| Test: `test_bilgi_turleri.py` | Berivan | ⬜ |
+| `puanlama.py` (A–E notu) + `test_puanlama.py` | Berivan | ✅ |
+| Rapor sayfası: gizlilik notu + üç durum kartı | Berivan | ✅ |
+| Rapor sayfası: "Hangi bilgileriniz gönderildi?" tablosu | Berivan | ✅ |
+| Rapor sayfası: şirket tablosu ("Verileriniz hangi şirketlere gitti?") | Berivan | ✅ |
+| Rapor sayfası: "Kısaca" sade Türkçe özet | Berivan | ✅ |
+| Rapor sayfası: "Neye izin verdiniz?" (TCF amaçları) | Berivan | ⬜ |
+| Rapor sayfası: tarayıcı izinleri | Berivan | ✅ |
+| Rapor sayfası: ülkeler (`ulke.py` bitince) | Berivan | ⬜ |
+| Rapor sayfası: sorunlar / bulgular listesi | Berivan | ⬜ |
+| Test: `test_bilgi_turleri.py` | Berivan | ✅ |
 | `parmak_izi.py` (opsiyonel) | Satı | ⬜ |
 | `toplu_tarama.py` ile 30 sitelik deneme taraması | Satı | ⬜ |
 | **KONTROL NOKTASI 1:** 30 sitenin raporu ekranda görüntülenebiliyor | İkisi | ⬜ |

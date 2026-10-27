@@ -4,7 +4,7 @@ from pathlib import Path
 # Proje kökünü yola ekliyoruz ki cerez_izi paketini import edebilelim
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 
-from cerez_izi.analiz.bilgi_turleri import anahtar_turu_bul,istek_bilgi_turleri,durum_bilgi_sirketleri
+from cerez_izi.analiz.bilgi_turleri import anahtar_turu_bul,istek_bilgi_turleri,durum_bilgi_sirketleri,izin_adlari_bul
 
 def test_anahtar_turu_bul():
     # Her bilgi türünden bir örnek parametre: doğru türü bulmalı.
@@ -40,3 +40,10 @@ def test_durum_bilgi_sirketleri():
         ]
         sonuc = durum_bilgi_sirketleri(istekler, "ornek.com.tr", liste)
         assert sonuc == {"kimlik": {"Reklam"}, "sayfa": {"Reklam"}, "cihaz": {"baska.com"}}
+
+def test_izin_adlari_bul():
+    # Bilinen izinler sade Türkçeye çevrilir.
+    assert izin_adlari_bul(["notifications", "geolocation"]) == ["Bildirim gönderme", "Konumunuz"]
+    # Bilinmeyen izin kendi adıyla kalır, boş liste boş döner.
+    assert izin_adlari_bul(["yeni-izin"]) == ["yeni-izin"]
+    assert izin_adlari_bul([]) == []

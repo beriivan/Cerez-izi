@@ -58,6 +58,92 @@ def durum_sirketleri(istekler,site_alan_adi,liste):
     return sirketler
 
 
+# Tracker Radar'ın İngilizce kategorilerini sade Türkçe gruplara çeviriyoruz.
+KATEGORI_GRUPLARI = {
+    "Advertising": "Reklam",
+    "Ad Motivated Tracking": "Reklam",
+    "Ad Fraud": "Reklam",
+    "Action Pixels": "Reklam",
+    "Analytics": "İstatistik",
+    "Third-Party Analytics Marketing": "İstatistik",
+    "Audience Measurement": "İstatistik",
+    "Session Replay": "İstatistik",
+    "Tag Manager": "İstatistik",
+    "Social - Share": "Sosyal medya",
+    "Social Network": "Sosyal medya",
+    "Social - Comment": "Sosyal medya",
+    "Federated Login": "Giriş ve ödeme",
+    "SSO": "Giriş ve ödeme",
+    "Online Payment": "Giriş ve ödeme",
+    "CDN": "Sayfanın çalışması için",
+    "Embedded Content": "Sayfanın çalışması için",
+    "Consent Management Platform": "Sayfanın çalışması için",
+    "Non-Tracking": "Sayfanın çalışması için",
+    "Badge": "Sayfanın çalışması için",
+    "Obscure Ownership": "Sayfanın çalışması için",
+}
+
+# Gruplar önem sırasıyla: bir şirket birden çok gruba girerse ilk bulunan gösterilir.
+GRUP_SIRASI = ["Reklam", "İstatistik", "Sosyal medya", "Giriş ve ödeme", "Sayfanın çalışması için", "Diğer"]
+
+
+def kategori_grubu(kategoriler):
+    # Kategori listesi boşsa (şirket bilinmiyorsa) grup da bilinmiyor.
+    if not kategoriler:
+        return "Bilinmiyor"
+
+    # Her kategoriyi gruba çeviriyoruz; listede olmayan kategori "Diğer" olur.
+    gruplar = set()
+    for kategori in kategoriler:
+        gruplar.add(KATEGORI_GRUPLARI.get(kategori, "Diğer"))
+
+    # Önem sırasına göre ilk bulunan grubu veriyoruz.
+    for grup in GRUP_SIRASI:
+        if grup in gruplar:
+            return grup
+    return "Diğer"
+
+def sirket_tablosu(istekler, site_alan_adi, liste):
+    # Her şirket için alan adlarını ve kategorileri burada topluyoruz.
+    sirketler = {}
+
+    for istek in istekler:
+        alan_adi = istek["alan_adi"]
+
+        # Sitenin kendi alan adına giden istekler takipçi sayılmaz.
+        if alan_adi == site_alan_adi:
+            continue
+
+        bilgi = takipci_bul(alan_adi, liste)
+        # Şirket bilinmiyorsa alan adının kendisini şirket adı gibi kullanıyoruz.
+        sirket = bilgi["sirket"]
+        if sirket == "Bilinmiyor":
+            sirket = alan_adi
+
+        # Şirket ilk kez görülüyorsa boş bir kayıt açıyoruz.
+        if sirket not in sirketler:
+            sirketler[sirket] = {"alan_adlari": set(), "kategoriler": []}
+
+        # Alan adını (küme olduğu için tekrar etmez) ve kategorilerini ekliyoruz.
+        sirketler[sirket]["alan_adlari"].add(alan_adi)
+        sirketler[sirket]["kategoriler"].extend(bilgi["kategoriler"])
+
+    # Sözlüğü tablo satırlarına çeviriyoruz.
+    satirlar = []
+    for sirket, kayit in sirketler.items():
+        satirlar.append({
+            "sirket": sirket,
+            "grup": kategori_grubu(kayit["kategoriler"]),
+            "alan_adi_sayisi": len(kayit["alan_adlari"]),
+        })
+
+    # Önce gruba göre (Reklam en üstte), sonra alan adı sayısı çok olan üstte.
+    satirlar.sort(key=lambda s: (GRUP_SIRASI.index(s["grup"]) if s["grup"] in GRUP_SIRASI else 99,
+                                 -s["alan_adi_sayisi"]))
+    return satirlar
+
+
+
 
 
 if __name__ == "__main__":

@@ -71,4 +71,20 @@ def durum_bilgi_sirketleri(istekler, site_alan_adi, liste):
             sonuc[tur].add(sirket)
 
     return sonuc
+# Tarayıcı izinlerinin sade Türkçe adları (ölçümde İngilizce adlarla geliyor).
+IZIN_ADLARI = {
+    "geolocation": "Konumunuz",
+    "notifications": "Bildirim gönderme",
+    "camera": "Kameranız",
+    "microphone": "Mikrofonunuz",
+}
+
+
+def izin_adlari_bul(izinler):
+    # Her izni sade adına çeviriyoruz; sözlükte olmayan izin kendi adıyla kalır.
+    adlar = []
+    for izin in izinler:
+        adlar.append(IZIN_ADLARI.get(izin, izin))
+    return adlar
+
 

@@ -5,7 +5,7 @@ from pathlib import Path
 # Proje kökünü yola ekliyoruz ki cerez_izi paketini import edebilelim
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 
-from cerez_izi.analiz.takipci import takipci_bul, tracker_radar_oku,durum_sirketleri
+from cerez_izi.analiz.takipci import takipci_bul, tracker_radar_oku,durum_sirketleri,kategori_grubu,sirket_tablosu
 
 import json
 import sys
@@ -53,3 +53,40 @@ def test_durum_sirketleri():
         {"alan_adi": "ornek.com.tr"},
         {"alan_adi": "bilinmeyen.com"},]
     assert durum_sirketleri(istekler, "ornek.com.tr", liste) == {"Reklam", "bilinmeyen.com"}
+
+def test_kategori_grubu_onem_sirasi():
+    # Reklam ve CDN birlikteyse daha önemli olan "Reklam" gösterilir.
+    assert kategori_grubu(["Advertising", "CDN"]) == "Reklam"
+    # Tek kategori kendi grubuna çevrilir.
+    assert kategori_grubu(["Social Network"]) == "Sosyal medya"
+    assert kategori_grubu(["CDN"]) == "Sayfanın çalışması için"
+
+
+def test_kategori_grubu_bilinmeyenler():
+    # Kategori listesi boşsa grup bilinmiyor.
+    assert kategori_grubu([]) == "Bilinmiyor"
+    # Sözlükte olmayan kategori "Diğer" olur.
+    assert kategori_grubu(["Yeni Bir Kategori"]) == "Diğer"
+
+def test_sirket_tablosu():
+    # Küçük bir sahte liste: iki alan adı aynı şirkete (Google), biri bilinmiyor.
+    liste = {
+        "ads.google.com": {"sirket": "Google", "kategoriler": ["Advertising"]},
+        "google-analytics.com": {"sirket": "Google", "kategoriler": ["Analytics"]},
+    }
+    istekler = [
+        {"alan_adi": "ads.google.com"},
+        {"alan_adi": "google-analytics.com"},
+        {"alan_adi": "ads.google.com"},
+        {"alan_adi": "bilinmeyen.com"},
+        {"alan_adi": "ornek.com"},
+    ]
+    satirlar = sirket_tablosu(istekler, "ornek.com", liste)
+
+    # Sitenin kendisi (ornek.com) tabloya girmez: Google + bilinmeyen.com = 2 satır.
+    assert len(satirlar) == 2
+    # Google en üstte, grup "Reklam", 2 farklı alan adı (tekrar eden sayılmaz).
+    assert satirlar[0] == {"sirket": "Google", "grup": "Reklam", "alan_adi_sayisi": 2}
+    # Bilinmeyen şirketin adı olarak alan adı yazılır, grubu "Bilinmiyor" olur.
+    assert satirlar[1]["sirket"] == "bilinmeyen.com"
+    assert satirlar[1]["grup"] == "Bilinmiyor"
