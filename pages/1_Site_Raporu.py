@@ -5,6 +5,9 @@ import json #Json dosyasını okumak
 import pandas as pd         # tablo yapmak için
 import streamlit as st #web arayüzü için
 from pathlib import Path
+import geoip2.database
+
+import cerez_izi
 from cerez_izi.analiz.takipci import durum_sirketleri, tracker_radar_oku
 from cerez_izi.olcum.tarayici import alan_adi_bul
 from cerez_izi.analiz.bilgi_turleri import durum_bilgi_sirketleri, BILGI_ADLARI
@@ -12,6 +15,14 @@ from cerez_izi.analiz.puanlama import not_hesapla
 from cerez_izi.analiz.takipci import durum_sirketleri, tracker_radar_oku, sirket_tablosu
 from cerez_izi.analiz.puanlama import not_hesapla, ozet_yaz
 from cerez_izi.analiz.bilgi_turleri import durum_bilgi_sirketleri,BILGI_ADLARI,izin_adlari_bul
+from cerez_izi.analiz.ulke import  ULKE_DOSYASI,ip_ulkeleri_bul,ulkeleri_say,ulke_adi_bul
+
+
+
+
+
+
+
 
 st.title("Site Raporu")
 # data/sonuclar klasöründeki tarama dosyalarını buluyoruz (.json uzantılı olanlar).
@@ -163,6 +174,41 @@ if not izinler:
     st.write("Bu durumda site sizden herhangi bir tarayıcı izni istemedi.")
 else:
     st.write("Site sizden şu izinleri istedi: " + ", ".join(izinler) + ".")
+
+# Ülkeler: seçilen durumda istekler hangi ülkelerdeki sunuculara gitti?
+st.subheader("Verileriniz hangi ülkelere gitti?")
+durum_istekleri = tarama["durumlar"][secilen]["istekler"]
+
+# Ülke veritabanı dosyası bu bilgisayarda yoksa uyarı verip bölümü atlıyoruz.
+if not ULKE_DOSYASI.exists():
+    st.write("Ülke veritabanı dosyası bulunamadı (data/listeler klasörüne bakın).")
+else:
+    okuyucu = geoip2.database.Reader(ULKE_DOSYASI)
+    ip_ulke = ip_ulkeleri_bul(durum_istekleri, okuyucu)
+    ulke_sayilari = ulkeleri_say(durum_istekleri, site_alan_adi, ip_ulke)
+
+    if not ulke_sayilari:
+        st.write("Bu durumda takipçi sunuculara istek gitmedi (ya da bu durum ölçülemedi).")
+    else:
+        st.write(f"İstekler {len(ulke_sayilari)} farklı ülkedeki sunuculara gitti.")
+
+        # Her ülke için bir tablo satırı hazırlıyoruz.
+        ulke_satirlari = []
+        for ulke, sayi in ulke_sayilari.items():
+            ulke_satirlari.append({"Ülke": ulke_adi_bul(ulke), "Kaç adrese bağlandı": sayi})
+
+        # En çok adrese bağlanılan ülke en üstte olsun.
+        ulke_df = pd.DataFrame(ulke_satirlari).sort_values("Kaç adrese bağlandı", ascending=False)
+        st.dataframe(ulke_df, hide_index=True)
+        st.caption("Ülke, adresin bağlandığı sunucunun bulunduğu yerdir; şirketin merkezi farklı olabilir. IP Geolocation by DB-IP")
+
+
+
+
+
+
+
+
 
 # 4) Çerezler: önce sade bir özet cümlesi, sonra sade başlıklı tablo.
 cerezler = tarama["durumlar"][secilen]["cerezler"]

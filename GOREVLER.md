@@ -50,7 +50,7 @@
 | Görev | Kim | Durum |
 |---|---|---|
 | `bilgi_turleri.py`: istek parametreleri → bilgi türü | Berivan |✅  |
-| `ulke.py` (GeoLite2) | Berivan | ⬜ |
+| `ulke.py` (DB-IP Lite Country, GeoLite2 yerine) + `test_ulke.py` | Berivan | ✅ |
 | `puanlama.py` (A–E notu) + `test_puanlama.py` | Berivan | ✅ |
 | Rapor sayfası: gizlilik notu + üç durum kartı | Berivan | ✅ |
 | Rapor sayfası: "Hangi bilgileriniz gönderildi?" tablosu | Berivan | ✅ |
@@ -58,7 +58,7 @@
 | Rapor sayfası: "Kısaca" sade Türkçe özet | Berivan | ✅ |
 | Rapor sayfası: "Neye izin verdiniz?" (TCF amaçları) | Berivan | ⬜ |
 | Rapor sayfası: tarayıcı izinleri | Berivan | ✅ |
-| Rapor sayfası: ülkeler (`ulke.py` bitince) | Berivan | ⬜ |
+| Rapor sayfası: ülkeler | Berivan | ✅ |
 | Rapor sayfası: sorunlar / bulgular listesi | Berivan | ⬜ |
 | Test: `test_bilgi_turleri.py` | Berivan | ✅ |
 | `parmak_izi.py` (opsiyonel) | Satı | ⬜ |
