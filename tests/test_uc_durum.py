@@ -37,7 +37,7 @@ def test_kabul_butonu_bulunursa():
 
 def test_buton_yoksa_durum_olculmez():
     # Buton bulunamazsa veri boş kalmalı, sahte 'reddet sonrası' verisi üretilmemeli
-    sonuc, hata = durumu_olc(PENCERESIZ_SAYFA, "reddet", bekleme_sn=0, tikla_oncesi_bekleme_sn=0)
+    sonuc, hata = durumu_olc(PENCERESIZ_SAYFA, "reddet", bekleme_sn=0, tikla_oncesi_bekleme_sn=0, buton_bekleme_sn=0)
     assert hata is None
     assert sonuc["basarili"] is False
     assert sonuc["buton_yontemi"] == "bulunamadi"
