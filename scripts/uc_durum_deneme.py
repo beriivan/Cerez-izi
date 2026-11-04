@@ -28,5 +28,7 @@ for durum in DURUMLAR:
         "| buton:", d.get("buton_yontemi", "-"),
         "| çerez:", len(d["cerezler"]),
         "| istek:", len(d["istekler"]),
+        "| tcf:", d["tcf"] is not None,
+        "| izin:", d["izin_istekleri"],
     )
 print("Hata:", veri["hata"])
