@@ -75,3 +75,20 @@ def buton_tikla(sayfa, kelimeler, yasak_kelimeler=()):
             # Bu çerçevede sorun çıktıysa diğerlerine bakmaya devam et
             continue
     return False
+
+
+import time
+
+
+def buton_tikla_bekleyerek(sayfa, kelimeler, yasak_kelimeler=(), en_fazla_sn=15, aralik_sn=1):
+    """Çerez penceresi geç gelebilir: buton bulunana kadar her aralik_sn saniyede bir dener.
+
+    Tıkladıysa True döner. en_fazla_sn dolunca bulamadıysa False döner.
+    """
+    bitis = time.time() + en_fazla_sn
+    while True:
+        if buton_tikla(sayfa, kelimeler, yasak_kelimeler):
+            return True
+        if time.time() >= bitis:
+            return False
+        sayfa.wait_for_timeout(aralik_sn * 1000)
