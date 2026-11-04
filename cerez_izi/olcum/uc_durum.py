@@ -5,7 +5,7 @@ from datetime import datetime
 
 from playwright.sync_api import sync_playwright
 
-from buton_bulucu import KABUL_KELIMELERI, REDDET_KELIMELERI, buton_tikla
+from buton_bulucu import KABUL_KELIMELERI, REDDET_KELIMELERI, buton_tikla_bekleyerek
 from izin_yakalayici import izin_yakalayici_ekle, izinleri_oku
 from tcf_okuyucu import tcf_oku
 from tarayici import SONUC_KLASORU, cerezleri_oku, istegi_cevir, json_kaydet
@@ -13,7 +13,7 @@ from tarayici import SONUC_KLASORU, cerezleri_oku, istegi_cevir, json_kaydet
 DURUMLAR = ["izin_yok", "reddet", "kabul_et"]
 
 
-def durumu_olc(url, durum, bekleme_sn=10, tikla_oncesi_bekleme_sn=5):
+def durumu_olc(url, durum, bekleme_sn=10, tikla_oncesi_bekleme_sn=5, buton_bekleme_sn=15):
     """Siteyi temiz bir oturumda açar, gerekirse butona tıklar, çerez ve istekleri toplar.
 
     durum: "izin_yok" (tıklama yok), "reddet" veya "kabul_et".
@@ -68,10 +68,9 @@ def durumu_olc(url, durum, bekleme_sn=10, tikla_oncesi_bekleme_sn=5):
 
             tiklandi = True
             if durum == "reddet":
-                tiklandi = buton_tikla(sayfa, REDDET_KELIMELERI)
+                tiklandi = buton_tikla_bekleyerek(sayfa, REDDET_KELIMELERI, en_fazla_sn=buton_bekleme_sn)
             elif durum == "kabul_et":
-                tiklandi = buton_tikla(sayfa, KABUL_KELIMELERI, REDDET_KELIMELERI)
-
+                tiklandi = buton_tikla_bekleyerek(sayfa, KABUL_KELIMELERI, REDDET_KELIMELERI, en_fazla_sn=buton_bekleme_sn)
             # Buton bulunamadıysa bu durum ölçülmemiş sayılır, veri boş kalır
             if tiklandi:
                 if durum != "izin_yok":
@@ -121,3 +120,5 @@ def siteyi_uc_durumda_tara(url, bekleme_sn=10, klasor=SONUC_KLASORU, durumlar_ar
         hata = hata or durum_hatasi
     veri = uc_durumlu_json_yap(url, durumlar, hata)
     return json_kaydet(veri, klasor)
+
+
