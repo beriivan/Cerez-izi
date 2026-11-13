@@ -57,6 +57,7 @@ def ozet_satiri_yap(veri, kategori):
     return {
         "kategori": kategori,
         "url": veri["url"],
+        "pencere_turu": veri.get("pencere", {}).get("pencere_turu", ""),
         "izin_yok_basarili": durumlar["izin_yok"]["basarili"],
         "reddet_buton": durumlar["reddet"].get("buton_yontemi", "-"),
         "kabul_buton": durumlar["kabul_et"].get("buton_yontemi", "-"),
@@ -97,6 +98,15 @@ def ozeti_say(satirlar):
         "kabul_bulundu": sum(1 for s in temiz if s["kabul_buton"] != "bulunamadi"),
         "tcf_var": sum(1 for s in satirlar if s["tcf_var"]),
     }
+
+
+def pencere_turlerini_say(satirlar):
+    """Özet satırlarında her pencere türünden kaç site olduğunu sayar."""
+    sayac = {}
+    for s in satirlar:
+        tur = s.get("pencere_turu") or "bos"
+        sayac[tur] = sayac.get(tur, 0) + 1
+    return sayac
 
 
 def ozet_yaz(satirlar, dosya):
@@ -201,6 +211,7 @@ def main():
     print("Reddet butonu bulunan:", sayilar["reddet_bulundu"], "/", temiz, "(hatasız siteler içinde)")
     print("Kabul butonu bulunan:", sayilar["kabul_bulundu"], "/", temiz, "(hatasız siteler içinde)")
     print("TCF kullanan site:", sayilar["tcf_var"])
+    print("Pencere türleri:", pencere_turlerini_say(satirlar))
     print("Özet tablo:", DENEME_KLASORU / "ozet.csv")
 
 
