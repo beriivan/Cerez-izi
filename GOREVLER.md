@@ -34,7 +34,7 @@
 
 | Görev | Kim | Durum |
 |---|---|---|
-| `buton_bulucu.py`: (1) `__tcfapi`, (2) Consent-O-Matic, (3) metin arama | Satı | ⬜ |
+| `buton_bulucu.py`: metin arama (bekleyerek) + pencere türü. Consent-O-Matic ve `__tcfapi` yapılmadı (ekip kararı) | Satı | ✅ |
 | `tarayici.py` üç durumu ayrı temiz oturumlarda çalıştırır | Satı | ✅ |
 | URL parametreleri, POST gövdesi ve referrer'ı JSON'a kaydeder | Satı | ✅ |
 | `tcf_okuyucu.py`: `__tcfapi('getTCData')` ile izin kaydı | Satı | ✅|
@@ -62,7 +62,7 @@
 | Rapor sayfası: sorunlar / bulgular listesi | Berivan | ⬜ |
 | Test: `test_bilgi_turleri.py` | Berivan | ✅ |
 | `parmak_izi.py` (opsiyonel) | Satı | ⬜ |
-| `toplu_tarama.py` ile 30 sitelik deneme taraması | Satı | ⬜ |
+| `toplu_tarama.py` ile 30 sitelik deneme taraması | Satı | ✅ |
 | **KONTROL NOKTASI 1:** 30 sitenin raporu ekranda görüntülenebiliyor | İkisi | ⬜ |
 
 ## Faz 4 — Toplu tarama ve Türkiye paneli (16–22 Kasım)
