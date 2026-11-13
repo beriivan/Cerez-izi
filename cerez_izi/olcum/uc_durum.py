@@ -9,6 +9,7 @@ from buton_bulucu import KABUL_KELIMELERI, REDDET_KELIMELERI, buton_tikla_bekley
 from izin_yakalayici import izin_yakalayici_ekle, izinleri_oku
 from tcf_okuyucu import tcf_oku
 from tarayici import SONUC_KLASORU, cerezleri_oku, istegi_cevir, json_kaydet
+from pencere_turu import bilgilendirme_bekleyerek_ara, pencere_turu_bul
 
 DURUMLAR = ["izin_yok", "reddet", "kabul_et"]
 
@@ -65,6 +66,8 @@ def durumu_olc(url, durum, bekleme_sn=10, tikla_oncesi_bekleme_sn=5, buton_bekle
             sayfa.goto(url, timeout=45000, wait_until="domcontentloaded")
             # Çerez penceresinin ekrana gelmesi için bekle
             sayfa.wait_for_timeout(tikla_oncesi_bekleme_sn * 1000)
+            if durum == "izin_yok":
+                                sonuc["bilgilendirme_var"] = bilgilendirme_bekleyerek_ara(sayfa, en_fazla_sn=buton_bekleme_sn)
 
             tiklandi = True
             if durum == "reddet":
@@ -89,7 +92,7 @@ def durumu_olc(url, durum, bekleme_sn=10, tikla_oncesi_bekleme_sn=5, buton_bekle
     return sonuc, hata
 
 
-def uc_durumlu_json_yap(url, durumlar, hata):
+def uc_durumlu_json_yap(url, durumlar, hata, bilgilendirme_var=False):
     """Üç durumun sonucunu CLAUDE.md bölüm 5'teki JSON biçimine koyar."""
     reddet_bulundu = durumlar["reddet"]["basarili"]
     kabul_bulundu = durumlar["kabul_et"]["basarili"]
@@ -102,6 +105,9 @@ def uc_durumlu_json_yap(url, durumlar, hata):
             # Şimdilik yaklaşık: Reddet butonu bulunduysa ilk ekranda sayıyoruz
             "reddet_ilk_ekranda": reddet_bulundu,
             "ekran_goruntusu": None,
+            "pencere_turu": pencere_turu_bul(
+                durumlar["izin_yok"]["basarili"], reddet_bulundu, kabul_bulundu, bilgilendirme_var
+            ),
         },
         "hata": hata,
     }
@@ -118,7 +124,8 @@ def siteyi_uc_durumda_tara(url, bekleme_sn=10, klasor=SONUC_KLASORU, durumlar_ar
         durum_sonucu, durum_hatasi = durumu_olc(url, durum, bekleme_sn)
         durumlar[durum] = durum_sonucu
         hata = hata or durum_hatasi
-    veri = uc_durumlu_json_yap(url, durumlar, hata)
+    bilgilendirme_var = durumlar["izin_yok"].pop("bilgilendirme_var", False)
+    veri = uc_durumlu_json_yap(url, durumlar, hata, bilgilendirme_var)
     return json_kaydet(veri, klasor)
 
 
