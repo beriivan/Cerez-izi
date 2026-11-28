@@ -3,6 +3,7 @@
 
 import json
 from pathlib import Path
+import csv
 
 from cerez_izi.analiz.takipci import durum_sirketleri
 from cerez_izi.analiz.bilgi_turleri import durum_bilgi_sirketleri
@@ -58,3 +59,77 @@ def tum_siteler_ozeti(klasor, liste):
         ozetler.append(site_ozeti(tarama, liste))
 
     return ozetler
+
+
+def panel_kartlari(ozetler):
+    # sayaclari 0dan baslatiyoruz
+    olculen = 0
+    takipli = 0
+    reddet_olculen = 0
+    reddet_takipli = 0
+    toplam_sirket = 0
+
+    for ozet in ozetler:
+        # "İzin yok" ölçülebildiyse bu siteyi sayıyoruz (None = ölçülemedi).
+        if ozet["izin_yok"] is not None:
+            olculen += 1
+            toplam_sirket += ozet["izin_yok"]
+            if ozet["izin_yok"] > 0:
+                takipli += 1
+
+        if ozet["reddet"] is not None:
+            reddet_olculen += 1
+            if ozet["reddet"] > 0:
+                reddet_takipli += 1
+
+    # Hiç site ölçülmediyse 0'a bölmeyelim, ortalama 0 olsun.
+    if olculen > 0:
+        ortalama = toplam_sirket / olculen
+    else:
+        ortalama = 0
+    return {
+            "olculen_site": olculen,
+            "takipli_site": takipli,
+            "reddet_olculen_site": reddet_olculen,
+            "reddet_takipli_site": reddet_takipli,
+            "ortalama_sirket": round(ortalama, 1),
+        }
+def yuzde_hesapla(parca,butun):
+    #Bütün 0 ise (hiç site yoksa) 0'a bölme hatası olmasın ,0 döndürüyoruz.
+    if butun==0:
+        return 0
+    return round(100*parca/butun)
+
+
+def kategorileri_oku(yol):
+    # Her sitenin alan adını kategorisiyle eşleyen sözlük.
+    kategoriler = {}
+
+    # CSV'yi açıyoruz; DictReader her satırı {"url": ..., "kategori": ...} sözlüğü yapar.
+    with open(yol, encoding="utf-8", newline="") as f:
+        for satir in csv.DictReader(f):
+            # "https://www.hurriyet.com.tr" -> "hurriyet.com.tr" (JSON'daki site adıyla aynı olsun).
+            kategoriler[alan_adi_bul(satir["url"])] = satir["kategori"]
+
+    return kategoriler
+
+def kategori_ozeti(ozetler, kategoriler):
+    # Her kategori için ölçülen ve takipli site sayısını burada topluyoruz.
+    sonuc = {}
+
+    for ozet in ozetler:
+        # Sitenin kategorisini sözlükten buluyoruz; bulunamazsa "diger" deriz.
+        kategori = kategoriler.get(ozet["site"], "diger")
+
+        # Kategori ilk kez görülüyorsa sayaçlarını sıfırdan açıyoruz.
+        if kategori not in sonuc:
+            sonuc[kategori] = {"olculen": 0, "takipli": 0}
+
+        # "İzin yok" ölçülebildiyse siteyi sayıyoruz; takipçi varsa "takipli" de artıyor.
+        if ozet["izin_yok"] is not None:
+            sonuc[kategori]["olculen"] += 1
+            if ozet["izin_yok"] > 0:
+                sonuc[kategori]["takipli"] += 1
+
+    return sonuc
+
