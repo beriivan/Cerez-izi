@@ -88,7 +88,8 @@ else:
 # "izin_yok" ölçülemediyse sayı None olur; not_hesapla sayı beklediği için 0 veriyoruz.
 # set(reddet_bilgi): sözlükten bilgi türlerinin (anahtarların) kümesini yapar.
 harf, nedenler = not_hesapla(sayilar["izin_yok"] or 0, sayilar["reddet"], set(reddet_bilgi))
-
+if not tarama["durumlar"]["izin_yok"]["basarili"]:
+    harf = "—"
 # Notu ve üç durumu yan yana dört büyük kart olarak gösteriyoruz.
 not_kart, kart1, kart2, kart3 = st.columns(4)
 not_kart.metric("Gizlilik notu", harf)
