@@ -69,7 +69,7 @@
 
 | Görev | Kim | Durum |
 |---|---|---|
-| 200–300 site taranır (siteler arası 5–10 sn bekleme) | Satı | ⬜ |
+| 200–300 site taranır (siteler arası 5–10 sn bekleme)100 site taranır (200–300 yerine, ekip kararı | Satı | ✅  |
 | `2_Turkiye_Paneli.py`: özet kartlar, en sık paylaşılan bilgi türleri, TCF ortalamaları, kategori grafiği, site tablosu | Berivan | ⬜ |
 | **KONTROL NOKTASI 2 (22 Kasım):** zorunlu özellikler (ML hariç) çalışıyor, ÖZELLİK DONDURMA | İkisi | ⬜ |
 
@@ -77,7 +77,7 @@
 
 | Görev | Kim | Durum |
 |---|---|---|
-| `ozellikler.py`: alan adı başına özellikler | İkisi | ⬜ |
+| `ozellikler.py`: alan adı başına özellikler | İkisi | ✅  |
 | Etiketler: takipçi = 1, CDN/font/görsel = 0 | İkisi | ⬜ |
 | `model.py`: lojistik regresyon + LightGBM; precision, recall, F1 | İkisi | ⬜ |
 | Kural tabanlı karanlık desen kontrolü (opsiyonel) | Berivan | ⬜ |
