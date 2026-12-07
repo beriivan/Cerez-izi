@@ -42,7 +42,7 @@
 | `takipci.py`: alan adı → şirket + kategori (Tracker Radar, EasyPrivacy) | Berivan | ✅ |
 | `veritabani.py`: `taramalar` tablosu (oluştur, kaydet, oku) + testleri | Berivan | ✅ |
 | `veritabani.py`: diğer tablolar (`takipciler` vb.) + JSON'u veritabanına yazan fonksiyon | Berivan | ✅ |
-| Testler: `test_takipci.py`, `test_buton_bulucu.py` | İkisi | ⬜ |
+| Testler: `test_takipci.py`, `test_buton_bulucu.py` | İkisi | ✅ |
 | **Bitti sayılır:** 5 sitede üç durumun karşılaştırması veritabanında | İkisi | ⬜ |
 
 ## Faz 3 — Analiz, puanlama, rapor ekranı (9–15 Kasım)
@@ -63,14 +63,16 @@
 | Test: `test_bilgi_turleri.py` | Berivan | ✅ |
 | `parmak_izi.py` (opsiyonel) | Satı | ⬜ |
 | `toplu_tarama.py` ile 30 sitelik deneme taraması | Satı | ✅ |
-| **KONTROL NOKTASI 1:** 30 sitenin raporu ekranda görüntülenebiliyor | İkisi | ⬜ |
+| **KONTROL NOKTASI 1:** 30 sitenin raporu ekranda görüntülenebiliyor | İkisi | ✅ |
 
 ## Faz 4 — Toplu tarama ve Türkiye paneli (16–22 Kasım)
 
 | Görev | Kim | Durum |
 |---|---|---|
 | 200–300 site taranır (siteler arası 5–10 sn bekleme) | Satı | ⬜ |
-| `2_Turkiye_Paneli.py`: özet kartlar, en sık paylaşılan bilgi türleri, TCF ortalamaları, kategori grafiği, site tablosu | Berivan | ⬜ |
+| `2_Turkiye_Paneli.py`: özet kartlar, not dağılımı, kategori grafiği, site tablosu | Berivan | ✅ |
+| Takipçi tanımı: yalnızca Reklam + İstatistik (`durum_takipcileri`), panel ve rapor aynı sayımı kullanıyor | Berivan | ✅ |
+| `2_Turkiye_Paneli.py`: en sık paylaşılan bilgi türleri, TCF ortalamaları | Berivan | ⬜ |
 | **KONTROL NOKTASI 2 (22 Kasım):** zorunlu özellikler (ML hariç) çalışıyor, ÖZELLİK DONDURMA | İkisi | ⬜ |
 
 ## Faz 5 — Yapay zekâ (23–29 Kasım)
