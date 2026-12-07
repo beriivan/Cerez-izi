@@ -69,17 +69,22 @@
 
 | Görev | Kim | Durum |
 |---|---|---|
+<<<<<<< HEAD
 | 200–300 site taranır (siteler arası 5–10 sn bekleme) | Satı | ⬜ |
 | `2_Turkiye_Paneli.py`: özet kartlar, not dağılımı, kategori grafiği, site tablosu | Berivan | ✅ |
 | Takipçi tanımı: yalnızca Reklam + İstatistik (`durum_takipcileri`), panel ve rapor aynı sayımı kullanıyor | Berivan | ✅ |
 | `2_Turkiye_Paneli.py`: en sık paylaşılan bilgi türleri, TCF ortalamaları | Berivan | ⬜ |
+=======
+| 200–300 site taranır (siteler arası 5–10 sn bekleme)100 site taranır (200–300 yerine, ekip kararı | Satı | ✅  |
+| `2_Turkiye_Paneli.py`: özet kartlar, en sık paylaşılan bilgi türleri, TCF ortalamaları, kategori grafiği, site tablosu | Berivan | ⬜ |
+>>>>>>> 9b3ff1d481054dc0167996b8d42b5bf09c6ca12a
 | **KONTROL NOKTASI 2 (22 Kasım):** zorunlu özellikler (ML hariç) çalışıyor, ÖZELLİK DONDURMA | İkisi | ⬜ |
 
 ## Faz 5 — Yapay zekâ (23–29 Kasım)
 
 | Görev | Kim | Durum |
 |---|---|---|
-| `ozellikler.py`: alan adı başına özellikler | İkisi | ⬜ |
+| `ozellikler.py`: alan adı başına özellikler | İkisi | ✅  |
 | Etiketler: takipçi = 1, CDN/font/görsel = 0 | İkisi | ⬜ |
 | `model.py`: lojistik regresyon + LightGBM; precision, recall, F1 | İkisi | ⬜ |
 | Kural tabanlı karanlık desen kontrolü (opsiyonel) | Berivan | ⬜ |
