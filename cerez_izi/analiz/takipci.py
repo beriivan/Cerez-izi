@@ -52,11 +52,10 @@ def durum_sirketleri(istekler,site_alan_adi,liste):
             continue
 
         sirket = takipci_bul(alan_adi, liste)["sirket"]
-        if sirket=="Bilinmiyor":
-            sirket=alan_adi
+        if sirket == "Bilinmiyor":
+            sirket = alan_adi
         sirketler.add(sirket)
     return sirketler
-
 
 # Tracker Radar'ın İngilizce kategorilerini sade Türkçe gruplara çeviriyoruz.
 KATEGORI_GRUPLARI = {
@@ -142,7 +141,22 @@ def sirket_tablosu(istekler, site_alan_adi, liste):
                                  -s["alan_adi_sayisi"]))
     return satirlar
 
+TAKIPCI_GRUPLARI={"Reklam","İstatistik"}
 
+def durum_takipcileri(istekler,site_alan_adi,liste):
+    takipciler=set()
+    for istek in istekler:
+        alan_adi = istek["alan_adi"]
+
+        if alan_adi == site_alan_adi:
+            continue
+
+        bilgi=takipci_bul(alan_adi, liste)
+
+        if kategori_grubu(bilgi["kategoriler"]) in TAKIPCI_GRUPLARI:
+            takipciler.add(bilgi["sirket"])
+
+    return takipciler
 
 
 

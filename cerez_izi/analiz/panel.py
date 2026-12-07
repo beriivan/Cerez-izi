@@ -9,7 +9,7 @@ from cerez_izi.analiz.takipci import durum_sirketleri
 from cerez_izi.analiz.bilgi_turleri import durum_bilgi_sirketleri
 from cerez_izi.analiz.puanlama import not_hesapla
 from cerez_izi.olcum.tarayici import alan_adi_bul
-
+from cerez_izi.analiz.takipci import durum_sirketleri, durum_takipcileri
 
 def site_ozeti(tarama, liste):
     # Sitenin kendi alan adı (örn. hurriyet.com.tr): kendine giden istekler takipçi sayılmaz.
@@ -21,7 +21,7 @@ def site_ozeti(tarama, liste):
     for durum in ("izin_yok", "reddet", "kabul_et"):
         veri = durumlar[durum]
         if veri["basarili"]:
-            sayilar[durum] = len(durum_sirketleri(veri["istekler"], site_alan_adi, liste))
+            sayilar[durum] = len(durum_takipcileri(veri["istekler"], site_alan_adi, liste))
         else:
             sayilar[durum] = None
 
@@ -36,7 +36,11 @@ def site_ozeti(tarama, liste):
         harf, nedenler = not_hesapla(sayilar["izin_yok"], sayilar["reddet"], set(reddet_bilgi))
     else:
         harf = "—"
-
+        # Geniş sayı: reklam olsun olmasın, hiçbir şeye tıklamadan istek giden bütün üçüncü taraflar.
+    if durumlar["izin_yok"]["basarili"]:
+        ucuncu_taraf = len(durum_sirketleri(durumlar["izin_yok"]["istekler"], site_alan_adi, liste))
+    else:
+        ucuncu_taraf = None
     # Panelde tabloya dizeceğimiz özet.
     return {
         "site": site_alan_adi,
@@ -44,6 +48,7 @@ def site_ozeti(tarama, liste):
         "reddet": sayilar["reddet"],
         "kabul_et": sayilar["kabul_et"],
         "not": harf,
+        "ucuncu_taraf": ucuncu_taraf,
     }
 
 
@@ -62,14 +67,19 @@ def tum_siteler_ozeti(klasor, liste):
 
 
 def panel_kartlari(ozetler):
-    # sayaclari 0dan baslatiyoruz
+    # sayaçları 0'dan başlatıyoruz
     olculen = 0
     takipli = 0
     reddet_olculen = 0
     reddet_takipli = 0
     toplam_sirket = 0
+    ucuncu_tarafli = 0  # YENİ
 
     for ozet in ozetler:
+        # YENİ: sayı 0'dan büyükse bu site üçüncü tarafa istek yapmış demektir.
+        if ozet.get("ucuncu_taraf"):
+            ucuncu_tarafli += 1
+
         # "İzin yok" ölçülebildiyse bu siteyi sayıyoruz (None = ölçülemedi).
         if ozet["izin_yok"] is not None:
             olculen += 1
@@ -87,13 +97,15 @@ def panel_kartlari(ozetler):
         ortalama = toplam_sirket / olculen
     else:
         ortalama = 0
+
     return {
-            "olculen_site": olculen,
-            "takipli_site": takipli,
-            "reddet_olculen_site": reddet_olculen,
-            "reddet_takipli_site": reddet_takipli,
-            "ortalama_sirket": round(ortalama, 1),
-        }
+        "olculen_site": olculen,
+        "takipli_site": takipli,
+        "reddet_olculen_site": reddet_olculen,
+        "reddet_takipli_site": reddet_takipli,
+        "ortalama_sirket": round(ortalama, 1),
+        "ucuncu_tarafli_site": ucuncu_tarafli,  # YENİ
+    }
 def yuzde_hesapla(parca,butun):
     #Bütün 0 ise (hiç site yoksa) 0'a bölme hatası olmasın ,0 döndürüyoruz.
     if butun==0:

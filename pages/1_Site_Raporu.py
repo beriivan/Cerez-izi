@@ -12,7 +12,7 @@ from cerez_izi.analiz.takipci import durum_sirketleri, tracker_radar_oku
 from cerez_izi.olcum.tarayici import alan_adi_bul
 from cerez_izi.analiz.bilgi_turleri import durum_bilgi_sirketleri, BILGI_ADLARI
 from cerez_izi.analiz.puanlama import not_hesapla
-from cerez_izi.analiz.takipci import durum_sirketleri, tracker_radar_oku, sirket_tablosu
+from cerez_izi.analiz.takipci import durum_sirketleri, tracker_radar_oku, sirket_tablosu,durum_takipcileri
 from cerez_izi.analiz.puanlama import not_hesapla, ozet_yaz
 from cerez_izi.analiz.bilgi_turleri import durum_bilgi_sirketleri,BILGI_ADLARI,izin_adlari_bul
 from cerez_izi.analiz.ulke import  ULKE_DOSYASI,ip_ulkeleri_bul,ulkeleri_say,ulke_adi_bul
@@ -64,7 +64,7 @@ sayilar = {}
 for durum in ("izin_yok", "reddet", "kabul_et"):
     veri = tarama["durumlar"][durum]
     if veri["basarili"]:
-        sayilar[durum] = len(durum_sirketleri(veri["istekler"], site_alan_adi, liste))
+        sayilar[durum] = len(durum_takipcileri(veri["istekler"], site_alan_adi, liste))
     else:
         sayilar[durum] = None
 
@@ -107,8 +107,8 @@ st.write(ozet_yaz(sayilar["izin_yok"] or 0, sayilar["reddet"], set(reddet_bilgi)
 # "Reddet" ölçülebildiyse ve hâlâ istek gidiyorsa ana bulguyu kırmızı kutuda gösteriyoruz.
 if sayilar["reddet"] is not None and sayilar["reddet"] > 0:
     st.error(
-        f"\"Reddet\" dediniz ama {sayilar['reddet']} şirket ve alan adına istek gönderilmeye devam edildi. "
-        "Bu bir olası ihlaldir."
+        f"\"Reddet\" dediniz ama {sayilar['reddet']} takipçi şirkete istek gönderilmeye devam edildi. "
+
     )
 # Notun nedenlerini açılır bölümde gösteriyoruz.
 with st.expander("Bu not neden verildi?"):

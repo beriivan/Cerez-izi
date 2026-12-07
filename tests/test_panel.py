@@ -24,7 +24,7 @@ def test_site_ozeti_olculen_site():
     }
     ozet = site_ozeti(tarama, liste)
     # "İzin yok"ta 1 şirket (Google), diğer durumlar ölçülemedi (None), not E.
-    assert ozet == {"site": "ornek.com", "izin_yok": 1, "reddet": None, "kabul_et": None, "not": "E"}
+    assert ozet == {"site": "ornek.com", "izin_yok": 1, "reddet": None, "kabul_et": None, "not": "E","ucuncu_taraf":1}
 
 
 def test_site_ozeti_olculemeyen_site():
@@ -77,6 +77,18 @@ def test_panel_kartlari():
     # Ortalama: (4 + 0) / 2 = 2.0
     assert kart["ortalama_sirket"] == 2.0
 
+def test_panel_kartlari_ucuncu_taraf():
+    ozetler=[{"izin_yok":0,"reddet":None,"ucuncu_taraf":3},
+             {"izin_yok": 0, "reddet": None, "ucuncu_taraf": 0},
+             ]
+    kart=panel_kartlari(ozetler)
+    assert kart["ucuncu_tarafli_site"] == 1
+
+
+
+
+
+
 
 def test_panel_kartlari_bos_liste():
     # Hiç site yoksa sayılar 0 olur, 0'a bölme hatası vermez.
@@ -119,3 +131,20 @@ def test_kategori_ozeti():
     # Haber: 2 ölçülen, 1 takipli. Kamu: ölçülemediği için 0 ölçülen.
     assert sonuc["haber"] == {"olculen": 2, "takipli": 1}
     assert sonuc["kamu"] == {"olculen": 0, "takipli": 0}
+
+
+def test_site_ozeti_cdn_takipci_sayilmaz():
+    liste = {"cdn.com": {"sirket": "CdnAS", "kategoriler": ["CDN"]}}
+    tarama = {
+        "url": "https://www.ornek.com",
+        "durumlar": {
+            "izin_yok": {"basarili": True, "istekler": [{"alan_adi": "cdn.com"}]},
+            "reddet": {"basarili": False, "istekler": []},
+            "kabul_et": {"basarili": False, "istekler": []},
+        },
+    }
+    ozet = site_ozeti(tarama, liste)
+    # CDN takipçi değil (0) ama üçüncü taraf (1), not A.
+    assert ozet["izin_yok"] == 0
+    assert ozet["ucuncu_taraf"] == 1
+    assert ozet["not"] == "A"

@@ -29,13 +29,16 @@ kart1.metric("Ölçülen site", kart["olculen_site"])
 yuzde =yuzde_hesapla(kart["takipli_site"],kart["olculen_site"])
 
 kart2.metric("Hiçbir şeye tıklamadan takip",f"%{yuzde}")
-kart2.caption(f"{kart['olculen_site']} sitenin {kart['takipli_site']} tanesinde")
+kart2.caption(f"En az: {kart['olculen_site']} sitenin {kart['takipli_site']} tanesinde")
 
 yuzde = yuzde_hesapla(kart["reddet_takipli_site"], kart["reddet_olculen_site"])
 kart3.metric("\"Reddet\" sonrası takip", f"%{yuzde}")
 kart3.caption(f"\"Reddet\" ölçülen {kart['reddet_olculen_site']} sitenin {kart['reddet_takipli_site']} tanesinde")
 
 kart4.metric("Site başına ortalama şirket", kart["ortalama_sirket"])
+yuzde=yuzde_hesapla(kart["ucuncu_tarafli_site"],kart["olculen_site"])
+st.metric("Üçüncü tarafa istek yapan site", f"%{yuzde}")
+st.caption("CDN ve yazı tipi gibi takip amaçlı olmayan servisler de dahildir.")
 
 
 #tabloda sayı avrsa "5 şirket",ölçülmediyse "ölçülmedi" yazıyoruz.

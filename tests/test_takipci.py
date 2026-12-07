@@ -5,7 +5,7 @@ from pathlib import Path
 # Proje kökünü yola ekliyoruz ki cerez_izi paketini import edebilelim
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 
-from cerez_izi.analiz.takipci import takipci_bul, tracker_radar_oku,durum_sirketleri,kategori_grubu,sirket_tablosu
+from cerez_izi.analiz.takipci import takipci_bul, tracker_radar_oku,durum_sirketleri,kategori_grubu,sirket_tablosu,durum_takipcileri
 
 import json
 import sys
@@ -90,3 +90,21 @@ def test_sirket_tablosu():
     # Bilinmeyen şirketin adı olarak alan adı yazılır, grubu "Bilinmiyor" olur.
     assert satirlar[1]["sirket"] == "bilinmeyen.com"
     assert satirlar[1]["grup"] == "Bilinmiyor"
+
+
+
+def test_durum_takipcileri():
+    liste = {
+        "reklam.com": {"sirket": "ReklamAS", "kategoriler": ["Advertising"]},
+        "olcum.com": {"sirket": "OlcumAS", "kategoriler": ["Analytics"]},
+        "cdn.com": {"sirket": "CdnAS", "kategoriler": ["CDN"]},
+    }
+    istekler = [
+        {"alan_adi": "reklam.com"},
+        {"alan_adi": "olcum.com"},
+        {"alan_adi": "cdn.com"},
+        {"alan_adi": "bilinmeyen.com"},
+        {"alan_adi": "ornek.com"},
+    ]
+    # CDN, bilinmeyen ve sitenin kendisi sayılmaz.
+    assert durum_takipcileri(istekler, "ornek.com", liste) == {"ReklamAS", "OlcumAS"}
