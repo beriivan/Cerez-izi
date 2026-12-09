@@ -67,6 +67,12 @@ if not dosyalar:
     st.warning("data/sonuclar klasöründe tarama dosyası yok.")
     st.stop()
 
+
+# Ana sayfadan yeni bir tarama geldiyse onu seçili göster.
+if "son_taranan" in st.session_state:
+    st.session_state["secilen_site"] = st.session_state.pop("son_taranan")
+
+
 # Kenar çubuğunda site seçtiriyoruz. Ekranda dosya adı görünsün (örn. hurriyet.com.tr).
 secilen_dosya = st.sidebar.selectbox("Site seç", dosyalar, format_func=lambda d: d.stem, key="secilen_site")
 
