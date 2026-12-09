@@ -7,6 +7,7 @@ import streamlit as st #web arayüzü için
 from pathlib import Path
 import geoip2.database
 
+
 import cerez_izi
 from cerez_izi.analiz.takipci import durum_sirketleri, tracker_radar_oku
 from cerez_izi.olcum.tarayici import alan_adi_bul
@@ -16,7 +17,12 @@ from cerez_izi.analiz.takipci import durum_sirketleri, tracker_radar_oku, sirket
 from cerez_izi.analiz.puanlama import not_hesapla, ozet_yaz
 from cerez_izi.analiz.bilgi_turleri import durum_bilgi_sirketleri,BILGI_ADLARI,izin_adlari_bul
 from cerez_izi.analiz.ulke import  ULKE_DOSYASI,ip_ulkeleri_bul,ulkeleri_say,ulke_adi_bul
+import sys
 
+# Satı'nın ölçüm dosyaları birbirini kendi klasöründen çağırıyor.
+# O klasörü Python'un arama yoluna ekliyoruz ki bulabilsin.
+sys.path.append(str(Path(__file__).resolve().parent.parent / "cerez_izi" / "olcum"))
+from uc_durum import siteyi_uc_durumda_tara
 
 
 
@@ -26,13 +32,34 @@ from cerez_izi.analiz.ulke import  ULKE_DOSYASI,ip_ulkeleri_bul,ulkeleri_say,ulk
 
 st.title("Site Raporu")
 # data/sonuclar klasöründeki tarama dosyalarını buluyoruz (.json uzantılı olanlar).
-dosyalar = sorted(Path("data/sonuclar").glob("*.json"))
+
 
 # Tracker Radar listesini (3.357 dosya) her sayfa yenilemesinde tekrar okumamak için
 # Streamlit'e "sonucu hatırla" diyoruz. İlk açılışta birkaç saniye sürer, sonra anında gelir.
 @st.cache_data
 def liste_yukle():
     return tracker_radar_oku()
+
+yeni_adres=st.sidebar.text_input ("Site adresi",placeholder="ornek.com.tr")
+tara_dugmesi=st.sidebar.button("Tara")
+
+if tara_dugmesi:
+   if not  yeni_adres:
+       st.sidebar.warning("Önce bir site adresi yaz.")
+   else:
+       adres=yeni_adres.strip()
+       if not adres.startswith("http"):
+           adres="https://"+ adres
+       with st.spinner("Taranıyor,1-2 dakika sürebilir..."):
+           dosya_yolu=siteyi_uc_durumda_tara(adres)
+       st.sidebar.success("Tarama bitti.")
+       st.sidebar.write("Dosya:",str(dosya_yolu))
+       # Raporda az önce taranan siteyi seçili göster.
+       st.session_state["secilen_site"] = Path("data/sonuclar") / Path(dosya_yolu).name
+
+# data/sonuclar klasöründeki tarama dosyalarını buluyoruz (.json uzantılı olanlar).
+# Tarama bittikten sonra okuyoruz ki yeni dosya da listede olsun.
+dosyalar = sorted(Path("data/sonuclar").glob("*.json"))
 
 
 # Hiç tarama dosyası yoksa uyarı verip sayfayı burada durduruyoruz.
@@ -41,7 +68,7 @@ if not dosyalar:
     st.stop()
 
 # Kenar çubuğunda site seçtiriyoruz. Ekranda dosya adı görünsün (örn. hurriyet.com.tr).
-secilen_dosya = st.sidebar.selectbox("Site seç", dosyalar, format_func=lambda d: d.stem)
+secilen_dosya = st.sidebar.selectbox("Site seç", dosyalar, format_func=lambda d: d.stem, key="secilen_site")
 
 # Seçilen dosyayı açıp içindekileri "tarama" adlı bir sözlüğe okuyoruz.
 with open(secilen_dosya, encoding="utf-8") as dosya:
