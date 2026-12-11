@@ -18,6 +18,12 @@ st.logo("assets/logo_yatay.png", size="large")
 # Streamlit logoyu küçük gösteriyor; küçük bir stil koduyla büyütüyoruz.
 st.html("""
 <style>
+[role="tablist"] { gap: 0.4rem; width: 100%; background: #111c3d; border: 1px solid #1f3566; border-radius: 0.9rem; padding: 0.35rem; box-shadow: none; }
+[role="tablist"]::before, [role="tablist"]::after { display: none; }
+[data-testid="stTab"] { flex: 1; justify-content: center; height: 2.6rem; border-radius: 0.6rem; }
+[data-testid="stTab"][aria-selected="true"] { background: rgba(31, 182, 255, 0.25);  }
+[data-testid="stTab"][aria-selected="true"] p { color: #ffffff; font-weight: 700; }
+.react-aria-SelectionIndicator { display: none; }
 [data-testid="stSidebarHeader"] { height: auto; padding-top: 1rem; }
 img[data-testid="stSidebarLogo"] { height: 4.5rem; max-width: 120%; }
 </style>

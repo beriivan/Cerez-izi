@@ -175,3 +175,13 @@ if __name__ == "__main__":
     for alan_adi in sorted(alan_adlari):
         bilgi = takipci_bul(alan_adi, liste)
         print(alan_adi, "->", bilgi["sirket"], bilgi["kategoriler"])
+
+def taraf_sayilari(istekler,site_alan_adi):
+    birinci=0
+    ucuncu=0
+    for istek in istekler:
+        if istek["alan_adi"] == site_alan_adi:
+            birinci +=1
+        else:
+            ucuncu +=1
+    return birinci, ucuncu

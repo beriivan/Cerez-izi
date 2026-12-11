@@ -6,6 +6,7 @@ import pandas as pd         # tablo yapmak için
 import streamlit as st #web arayüzü için
 from pathlib import Path
 import geoip2.database
+import plotly.graph_objects as go
 
 
 import cerez_izi
@@ -17,6 +18,7 @@ from cerez_izi.analiz.takipci import durum_sirketleri, tracker_radar_oku, sirket
 from cerez_izi.analiz.puanlama import not_hesapla, ozet_yaz
 from cerez_izi.analiz.bilgi_turleri import durum_bilgi_sirketleri,BILGI_ADLARI,izin_adlari_bul
 from cerez_izi.analiz.ulke import  ULKE_DOSYASI,ip_ulkeleri_bul,ulkeleri_say,ulke_adi_bul
+from cerez_izi.analiz.takipci import taraf_sayilari
 
 
 
@@ -25,7 +27,6 @@ from cerez_izi.analiz.ulke import  ULKE_DOSYASI,ip_ulkeleri_bul,ulkeleri_say,ulk
 
 
 
-st.title("Site Raporu")
 # data/sonuclar klasöründeki tarama dosyalarını buluyoruz (.json uzantılı olanlar).
 
 
@@ -56,13 +57,28 @@ if "son_taranan" in st.session_state:
 secim1, secim2 = st.columns(2)
 secilen_dosya = secim1.selectbox("Site seç", dosyalar, format_func=lambda d: d.stem, key="secilen_site")
 
+
+# 3) Hangi durumu göstereceğimizi kullanıcıya seçtir
+durum_adlari ={
+    "izin_yok":"İzin yok",
+    "reddet":"Reddet",
+    "kabul_et":"Kabul et",}
+
+secilen= secim2.selectbox(
+    "Durum Seç",
+    list(durum_adlari.keys()),
+#seçenekler: izin_yok, reddet, kabul_et
+    format_func=lambda x:durum_adlari[x],)
+
+
+
 # Seçilen dosyayı açıp içindekileri "tarama" adlı bir sözlüğe okuyoruz.
 with open(secilen_dosya, encoding="utf-8") as dosya:
     tarama = json.load(dosya)
 
-# 2) Sitenin adresini ve tarama tarihini ekranda göster
-st.header(tarama["url"])
-st.caption("Analiz tarihi: " + tarama["tarih"])
+# Başlıkta sitenin adı, altında tarih ve adres.
+st.title(f"{secilen_dosya.stem} – Gizlilik Raporu")
+st.caption(f"Analiz tarihi: {tarama['tarih'][:10]}  •  Site: {secilen_dosya.stem}")
 
 # Özet için şirket listesini ve sitenin kendi alan adını hazırlıyoruz.
 liste = liste_yukle()
@@ -103,24 +119,90 @@ else:
 harf, nedenler = not_hesapla(sayilar["izin_yok"] or 0, sayilar["reddet"], set(reddet_bilgi))
 if not tarama["durumlar"]["izin_yok"]["basarili"]:
     harf = "—"
-# Notu ve üç durumu yan yana dört büyük kart olarak gösteriyoruz.
-not_kart, kart1, kart2, kart3 = st.columns(4)
-not_kart.metric("Gizlilik notu", harf)
-kart1.metric("Hiçbir şeye tıklamadan", sayi_yazisi(sayilar["izin_yok"]))
-kart2.metric("\"Reddet\" dedikten sonra", sayi_yazisi(sayilar["reddet"]))
-kart3.metric("\"Kabul et\" dedikten sonra", sayi_yazisi(sayilar["kabul_et"]))
+
+
+
+secilen_veri=tarama["durumlar"][secilen]
+#secilen durumda istekler kaç farklı ülkeye gitti?Ülke yoksa"-"yazıyoruz.
+ulke_sayisi="-"
+if secilen_veri["basarili"] and ULKE_DOSYASI.exists():
+    okuyucu=geoip2.database.Reader(ULKE_DOSYASI)
+    ip_ulke=ip_ulkeleri_bul(secilen_veri["istekler"],okuyucu)
+    ulke_sayisi=len(ulkeleri_say(secilen_veri["istekler"],site_alan_adi,ip_ulke))
+
+if secilen_veri["basarili"]:
+    sirket_sayisi=sayilar[secilen]
+    cerez_sayisi=len(secilen_veri["cerezler"])
+else:
+    sirket_sayisi="-"
+    cerez_sayisi="-"
+
+# Üstteki dört kart: solda ikon, sağda sayı.
+kartlar = [
+    ("kart_not", "Gizlilik notu", harf),
+    ("kart_sirket", "Takipçi şirket", sirket_sayisi),
+    ("kart_ulke", "Ülke sayısı", ulke_sayisi),
+    ("kart_cerez", "Çerez sayısı", cerez_sayisi),
+]
+for sutun, (ikon, baslik, deger) in zip(st.columns(4), kartlar):
+    with sutun.container(border=True):
+        ikon_yeri, sayi_yeri = st.columns([1, 2], vertical_alignment="center")
+        ikon_yeri.image(f"assets/ikonlar/{ikon}.png", width="stretch")
+        sayi_yeri.metric(baslik, deger)
+
+
 
 # Sayfayı dört sekmeye bölüyoruz; içlerini sırayla dolduracağız.
-sekme_genel, sekme_sirket, sekme_ulke, sekme_cerez = st.tabs(["Genel Bakış", "Şirketler", "Ülkeler", "Çerezler"])
+sekme_genel, sekme_sirket, sekme_ulke, sekme_cerez,sekme_karsi = st.tabs(["Genel Bakış", "Şirketler", "Ülkeler", "Çerezler","Karşılaştırma"])
+
+
+with sekme_karsi:
+    kart1, kart2, kart3 = st.columns(3)
+    kart1.metric("Hiçbir şeye tıklamadan", sayi_yazisi(sayilar["izin_yok"]))
+    kart2.metric("\"Reddet\" dedikten sonra", sayi_yazisi(sayilar["reddet"]))
+    kart3.metric("\"Kabul et\" dedikten sonra", sayi_yazisi(sayilar["kabul_et"]))
 
 with sekme_genel:
+            # Her durum için birinci ve üçüncü taraf istek sayılarını topluyoruz.
+            adlar = ["Başlangıç", "Reddet", "Kabul"]
+            birinci_liste = []
+            ucuncu_liste = []
+            for durum in ("izin_yok", "reddet", "kabul_et"):
+                veri = tarama["durumlar"][durum]
+                if veri["basarili"]:
+                    birinci, ucuncu = taraf_sayilari(veri["istekler"], site_alan_adi)
+                else:
+                    birinci, ucuncu = None, None  # ölçülemeyen durumda sütun çizilmez
+                birinci_liste.append(birinci)
+                ucuncu_liste.append(ucuncu)
 
-    # Kartların altında sade Türkçe özet.
-    st.subheader("Kısaca")
-    st.info(ozet_yaz(sayilar["izin_yok"] or 0, sayilar["reddet"], set(reddet_bilgi)))
+            # Yan yana iki sütun grubu: turkuaz birinci taraf, mor üçüncü taraf.
+            grafik = go.Figure()
+            grafik.add_bar(name="Birinci taraf", x=adlar, y=birinci_liste, text=birinci_liste, marker_color="#1fb6ff")
+            grafik.add_bar(name="Üçüncü taraf", x=adlar, y=ucuncu_liste, text=ucuncu_liste, marker_color="#6c4dff")
 
+            # Görünüm ayarları: ince sütunlar, sayılar üstte, saydam zemin.
+            grafik.update_traces(textposition="outside", width=0.22, cliponaxis=False)
+            grafik.update_layout(
+                height=330,
+                barmode="group",
+                paper_bgcolor="rgba(0,0,0,0)",
+                plot_bgcolor="rgba(0,0,0,0)",
+                margin=dict(l=10, r=10, t=40, b=10),
+                legend=dict(orientation="h", x=1, xanchor="right", y=1.18),
+            )
+            grafik.update_yaxes(gridcolor="rgba(255,255,255,0.08)")
 
+            with st.container(border=True):
+                st.subheader("Senaryolara göre veri aktarımı")
+                st.plotly_chart(grafik, config={"displayModeBar": False})
+                st.caption("İstek sayıları. Ölçülemeyen durumda sütun görünmez.")
 
+            # Grafiğin altında sade Türkçe özet.
+            st.subheader("Kısaca")
+            st.info(ozet_yaz(sayilar["izin_yok"] or 0, sayilar["reddet"], set(reddet_bilgi)))
+
+with sekme_genel:
     # "Reddet" ölçülebildiyse ve hâlâ istek gidiyorsa ana bulguyu kırmızı kutuda gösteriyoruz.
     if sayilar["reddet"] is not None and sayilar["reddet"] > 0:
         st.error(
@@ -149,6 +231,7 @@ with sekme_genel:
 
     st.dataframe(pd.DataFrame(satirlar), hide_index=True)
 
+with sekme_karsi:
     # Üç durumdaki takipçi şirket sayısı: grafikte yan yana göstereceğiz.
     grafik_verisi = pd.DataFrame({
         "Durum": ["Hiçbir şeye tıklamadan", "Reddet", "Kabul et"],
@@ -163,17 +246,7 @@ with sekme_genel:
 
 
 
-# 3) Hangi durumu göstereceğimizi kullanıcıya seçtir
-durum_adlari ={
-    "izin_yok":"İzin yok",
-    "reddet":"Reddet",
-    "kabul_et":"Kabul et",}
 
-secilen= secim2.selectbox(
-    "Durum Seç",
-    list(durum_adlari.keys()),
-#seçenekler: izin_yok, reddet, kabul_et
-    format_func=lambda x:durum_adlari[x],)
 with sekme_sirket:
     # Şirket tablosu: seçilen durumda veri alan şirketler ve ne iş yaptıkları.
     st.subheader("Verileriniz hangi şirketlere gitti?")
@@ -192,6 +265,8 @@ with sekme_sirket:
             "alan_adi_sayisi": "Kaç adrese bağlandı",
         })
         st.dataframe(sirket_df, hide_index=True)
+
+
 with sekme_sirket:
     # Tarayıcı izinleri: site konum, bildirim gibi izinler istedi mi?
     st.subheader("Site sizden hangi izinleri istedi?")

@@ -108,3 +108,9 @@ def test_durum_takipcileri():
     ]
     # CDN, bilinmeyen ve sitenin kendisi sayılmaz.
     assert durum_takipcileri(istekler, "ornek.com", liste) == {"ReklamAS", "OlcumAS"}
+
+
+def test_taraf_sayilari():
+    from cerez_izi.analiz.takipci import taraf_sayilari
+    istekler = [{"alan_adi": "ornek.com"}, {"alan_adi": "reklam.com"}, {"alan_adi": "reklam.com"}]
+    assert taraf_sayilari(istekler, "ornek.com") == (1, 2)
