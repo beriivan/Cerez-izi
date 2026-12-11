@@ -12,6 +12,15 @@ sayfalar=[
     st.Page("pages/2_Turkiye_Paneli.py", title="Türkiye Paneli", icon=":material/bar_chart:"),
 ]
 # Menünün en üstüne logoyu koyuyoruz.
-st.logo("assets/logo.png", size="large")
+# Menünün en üstüne yazılı logoyu koyuyoruz.
+st.logo("assets/logo_yatay.png", size="large")
+
+# Streamlit logoyu küçük gösteriyor; küçük bir stil koduyla büyütüyoruz.
+st.html("""
+<style>
+[data-testid="stSidebarHeader"] { height: auto; padding-top: 1rem; }
+img[data-testid="stSidebarLogo"] { height: 4.5rem; max-width: 120%; }
+</style>
+""")
 st.navigation(sayfalar).run()
 
