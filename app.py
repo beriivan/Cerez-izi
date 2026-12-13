@@ -5,11 +5,42 @@
 
 import streamlit as st
 st.set_page_config(page_title="Çerez İzi", page_icon="assets/logo.png", layout="wide")
+import base64  # resmi yazıya çevirmeye yarayan hazır Python modülü
+
+def resmi_yaziya_cevir(yol):
+    # dosyayı oku ("rb" = ikili oku) → base64 yazısına çevir → düz metne dönüştür
+    return base64.b64encode(open(yol, "rb").read()).decode()
+
+menu_ikonlari = [  # sıra, menüdeki sayfaların sırasıyla aynı olmalı
+    "assets/ikonlar/menu/ev.png",       # 1. Ana Sayfa
+    "assets/ikonlar/menu/buyutec.png",  # 2. Site Raporu
+    "assets/ikonlar/menu/grafik.png",   # 3. Türkiye Paneli
+    "assets/ikonlar/menu/robot.png",  # 4. Yapay Zeka
+
+]
+
+
+css = ""  # boş başlıyoruz, döngüde kuralları ekleyeceğiz
+for sira, yol in enumerate(menu_ikonlari, start=1):  # sira: 1, 2, 3...
+    css += f"""
+[data-testid="stSidebarNav"] li:nth-child({sira}) [data-testid="stIconMaterial"] {{
+    color: transparent;  /* Streamlit'in kendi ikonunu görünmez yap */
+    background: url("data:image/png;base64,{resmi_yaziya_cevir(yol)}") center / contain no-repeat;  /* yerine bizim resim */
+    width: 2rem; height: 2rem; min-width: 2rem;  /* ikon boyutu */
+}}"""
+css += '[data-testid="stSidebarNav"] a span:has(> [data-testid="stIconMaterial"]) { width: auto; min-width: 1.6rem; }'  # ikonun kutusu da büyüsün
+css += """
+[data-testid="stSidebarNavLink"] p { font-size: 1.05rem !important; }  /* menü yazısı biraz büyük */
+[data-testid="stSidebarNavLink"] { padding-top: 0.45rem; padding-bottom: 0.45rem; gap: 0.7rem; }  /* satırlar arası ve ikon-yazı arası nefes */
+"""
+st.html("<style>" + css + "</style>")
+
 
 sayfalar=[
     st.Page("ana_sayfa.py",title="Ana Sayfa",icon=":material/home:",default=True),
     st.Page("pages/1_Site_Raporu.py", title="Site Raporu", icon=":material/search:"),
     st.Page("pages/2_Turkiye_Paneli.py", title="Türkiye Paneli", icon=":material/bar_chart:"),
+    st.Page("pages/3_Yapay_Zeka.py", title="Yapay Zeka", icon=":material/smart_toy:"),
 ]
 # Menünün en üstüne logoyu koyuyoruz.
 # Menünün en üstüne yazılı logoyu koyuyoruz.
@@ -28,6 +59,16 @@ st.html("""
 [data-testid="stSidebarHeader"] { height: auto; padding-top: 1rem; }
 img[data-testid="stSidebarLogo"] { height: 4.5rem; max-width: 120%; }
 </style>
+""")
+dalga=resmi_yaziya_cevir(("assets/dalga.png"))
+st.html(f"""
+<style>
+[data-testid="stMain"]{{
+background: linear-gradient(rgba(10,19,48,0.5), rgba(10,19,48,0.38)) fixed,
+            url("data:image/png;base64,{dalga}") center bottom/100% auto no-repeat fixed;}}[data-testid="stMainBlockContainer]{{
+    padding-bottom:180px;}}
+</style>
+
 """)
 st.navigation(sayfalar).run()
 
