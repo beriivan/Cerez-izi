@@ -151,7 +151,7 @@ for sutun, (ikon, baslik, deger) in zip(st.columns(4), kartlar):
         sayi_yeri.metric(baslik, deger)
 
 
-
+# Sekmelerin görünümü (yuvarlak, seçili olan turkuaz) app.py'deki stilde.
 # Sayfayı dört sekmeye bölüyoruz; içlerini sırayla dolduracağız.
 sekme_genel, sekme_sirket, sekme_ulke, sekme_cerez,sekme_karsi = st.tabs(["Genel Bakış", "Şirketler", "Ülkeler", "Çerezler","Karşılaştırma"])
 
@@ -163,44 +163,104 @@ with sekme_karsi:
     kart3.metric("\"Kabul et\" dedikten sonra", sayi_yazisi(sayilar["kabul_et"]))
 
 with sekme_genel:
-            # Her durum için birinci ve üçüncü taraf istek sayılarını topluyoruz.
-            adlar = ["Başlangıç", "Reddet", "Kabul"]
-            birinci_liste = []
-            ucuncu_liste = []
-            for durum in ("izin_yok", "reddet", "kabul_et"):
-                veri = tarama["durumlar"][durum]
-                if veri["basarili"]:
-                    birinci, ucuncu = taraf_sayilari(veri["istekler"], site_alan_adi)
-                else:
-                    birinci, ucuncu = None, None  # ölçülemeyen durumda sütun çizilmez
-                birinci_liste.append(birinci)
-                ucuncu_liste.append(ucuncu)
+                    # Her durum için birinci ve üçüncü taraf istek sayılarını topluyoruz.
+                    adlar = ["Başlangıç", "Reddet", "Kabul"]
+                    birinci_liste = []
+                    ucuncu_liste = []
+                    for durum in ("izin_yok", "reddet", "kabul_et"):
+                        veri = tarama["durumlar"][durum]
+                        if veri["basarili"]:
+                            birinci, ucuncu = taraf_sayilari(veri["istekler"], site_alan_adi)
+                        else:
+                            birinci, ucuncu = None, None  # ölçülemeyen durumda sütun çizilmez
+                        birinci_liste.append(birinci)
+                        ucuncu_liste.append(ucuncu)
 
-            # Yan yana iki sütun grubu: turkuaz birinci taraf, mor üçüncü taraf.
-            grafik = go.Figure()
-            grafik.add_bar(name="Birinci taraf", x=adlar, y=birinci_liste, text=birinci_liste, marker_color="#1fb6ff")
-            grafik.add_bar(name="Üçüncü taraf", x=adlar, y=ucuncu_liste, text=ucuncu_liste, marker_color="#6c4dff")
+                    # Yan yana iki sütun grubu: turkuaz birinci taraf, mor üçüncü taraf.
 
-            # Görünüm ayarları: ince sütunlar, sayılar üstte, saydam zemin.
-            grafik.update_traces(textposition="outside", width=0.22, cliponaxis=False)
-            grafik.update_layout(
-                height=330,
-                barmode="group",
-                paper_bgcolor="rgba(0,0,0,0)",
-                plot_bgcolor="rgba(0,0,0,0)",
-                margin=dict(l=10, r=10, t=40, b=10),
-                legend=dict(orientation="h", x=1, xanchor="right", y=1.18),
-            )
-            grafik.update_yaxes(gridcolor="rgba(255,255,255,0.08)")
+                    # Senaryolara göre veri aktarımı
+                    grafik = go.Figure()  # boş bir grafik aç
+                    grafik.add_trace(go.Bar(  # 1. seri: birinci taraf (sitenin kendisi)
+                        name="Birinci Taraf",  # lejantta görünen ad
+                        x=adlar, y=birinci_liste,  # x: durum adları, y: istek sayıları
+                        marker_color="#22D3F5",  # camgöbeği renk
+                        text=birinci_liste, textposition="outside",  # sayıyı çubuğun üstüne yaz
+                        textfont=dict(color="white", size=13),  # o sayı beyaz olsun
+                        cliponaxis=False,  # sayı grafik alanından taşarsa kesilmesin
+                        hovertemplate="<b>%{x}</b><br>Birinci taraf: %{y} istek<extra></extra>",  # fareyle üstüne gelince çıkan yazı
+                    ))
+                    grafik.add_trace(go.Bar(  # 2. seri: üçüncü taraf (başka şirketler)
+                        name="Üçüncü Taraf",
+                        x=adlar, y=ucuncu_liste,
+                        marker_color="#8B4DFF",  # mor renk
+                        text=ucuncu_liste, textposition="outside",
+                        textfont=dict(color="white", size=13),
+                        cliponaxis=False,
+                        hovertemplate="<b>%{x}</b><br>Üçüncü taraf: %{y} istek<extra></extra>",
+                    ))
+                    grafik.update_layout(  # grafiğin genel görünüm ayarları
+                        barmode="group",  # iki seri üst üste değil yan yana dursun
+                        barcornerradius=6,  # çubukların köşeleri 6 piksel yuvarlak
+                        bargap=0.35,  # gruplar arasındaki boşluk
+                        bargroupgap=0.1,  # aynı gruptaki iki çubuk arasındaki boşluk
+                        height=320,  # grafik yüksekliği (piksel)
+                        paper_bgcolor="rgba(0,0,0,0)",  # dış zemin şeffaf: kartın rengi görünsün
+                        plot_bgcolor="rgba(6,15,46,0.6)",  # çizim alanının arkasında hafif koyu dikdörtgen
+                        font=dict(color="white", family="Inter, Poppins, sans-serif"),  # yazı tipi ve rengi
+                        margin=dict(l=10, r=10, t=40, b=10),  # kenar boşlukları
+                        legend=dict(orientation="h", x=1, xanchor="right", y=1.18),  # lejant yatay, sağ üstte
+                        xaxis=dict(showgrid=False, title=None,
+                                   tickfont=dict(size=13, color="white", weight="bold")),  # alttaki grup adları kalın
+                        yaxis=dict(showgrid=False, zeroline=False, nticks=5, color="#94a3b8"),  # ızgarasız, veriye göre ~5 sayı
+                    )
 
-            with st.container(border=True):
-                st.subheader("Senaryolara göre veri aktarımı")
-                st.plotly_chart(grafik, config={"displayModeBar": False})
-                st.caption("İstek sayıları. Ölçülemeyen durumda sütun görünmez.")
 
-            # Grafiğin altında sade Türkçe özet.
-            st.subheader("Kısaca")
-            st.info(ozet_yaz(sayilar["izin_yok"] or 0, sayilar["reddet"], set(reddet_bilgi)))
+
+                    grafik_sol,grafik_sag=st.columns([3,2])
+
+                    with grafik_sol.container(border=True,height="stretch"):
+                        st.subheader("Senaryolara Göre Veri Aktarımı")
+                        st.plotly_chart(grafik,config={"displayModeBar":False})
+                        st.caption("İstek sayıları.Ölçülemeyen durumda sütun görünemez.")
+
+                    with grafik_sag.container(border=True,height="stretch"):
+                        st.subheader("Şirketler ne yapıyor?")
+                        gruplar={}
+                        for satir in sirket_tablosu(secilen_veri["istekler"],site_alan_adi,liste):
+                            gruplar[satir["grup"]]=gruplar.get(satir["grup"],0)+1
+                        if not gruplar:
+                            st.write("Bu Durumda Gösterilecek Şirket Yok.")
+                        else :
+                            halka=go.Figure()  # boş bir grafik aç
+                            halka.add_pie(  # halka (donut) grafik
+                                labels=list(gruplar.keys()),  # dilim adları: Reklam, İstatistik...
+                                values=list(gruplar.values()),  # her gruptaki şirket sayısı
+                                hole=0.65,  # ortası boş: %65'i delik, kalın halka olur
+                                textinfo="none",  # dilimlerin üstüne yazı yazma
+                                sort=False,  # dilimleri büyüklüğe göre yeniden sıralama
+                                marker=dict(
+                                    colors=["#1E90FF", "#22C8F5", "#2ECC9A", "#F5A25D", "#6A3DF0"],  # beş renk
+                                    line=dict(color="#0B1A45", width=3),  # dilim aralarında kart renginde ince ayraç
+                                ),
+                                hovertemplate="%{label}: %{value} şirket<extra></extra>",  # fareyle üstüne gelince çıkan yazı
+                            )
+                            halka.update_layout(
+                                height=320,
+                                paper_bgcolor="rgba(0,0,0,0)",  # şeffaf zemin
+                                font=dict(color="white", family="Inter, Poppins, sans-serif"),
+                                margin=dict(l=10, r=10, t=10, b=10),
+                                legend=dict(orientation="v", x=1, y=0.5, yanchor="middle"),  # lejant sağda, dikey
+                                annotations=[dict(text=f"<b>Not</b><br><b>{harf}</b>",  # ortada iki satır yazı
+                                                  showarrow=False, font=dict(size=30, color="white"))],
+                            )
+                            st.plotly_chart(halka,config={"displayModeBar":False})
+
+                    # Görseldeki gibi: solda ampul ikonu, sağda başlık ve özet cümlesi.
+                    with st.container(border=True):
+                        ikon, yazi = st.columns([1, 15], vertical_alignment="center")
+                        ikon.markdown("## :material/lightbulb:")
+                        yazi.markdown("**Özet Analiz**")
+                        yazi.caption(ozet_yaz(sayilar["izin_yok"] or 0, sayilar["reddet"], set(reddet_bilgi)))
 
 with sekme_genel:
     # "Reddet" ölçülebildiyse ve hâlâ istek gidiyorsa ana bulguyu kırmızı kutuda gösteriyoruz.
