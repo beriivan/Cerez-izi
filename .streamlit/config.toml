@@ -4,3 +4,5 @@ primaryColor = "#1fb6ff"
 backgroundColor = "#0a1330"
 secondaryBackgroundColor = "#111c3d"
 textColor = "#e8eefc"
+[client]
+toolbarMode = "minimal"

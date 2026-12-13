@@ -65,7 +65,7 @@ st.html(f"""
 <style>
 [data-testid="stMain"]{{
 background: linear-gradient(rgba(10,19,48,0.5), rgba(10,19,48,0.38)) fixed,
-            url("data:image/png;base64,{dalga}") center bottom/100% auto no-repeat fixed;}}[data-testid="stMainBlockContainer]{{
+            url("data:image/png;base64,{dalga}") center bottom/100% auto no-repeat fixed;}}[data-testid="stMainBlockContainer"]{{
     padding-bottom:180px;}}
 </style>
 

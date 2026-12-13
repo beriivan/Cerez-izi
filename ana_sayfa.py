@@ -22,6 +22,8 @@ st.html("""
     border-radius: 999px;                         /* köşeleri tamamen yuvarla: hap şekli */
     padding: 2px 6px 2px 22px;                    /* içten boşluk (üst sağ alt sol) */
     box-shadow: 0 0 22px rgba(31,182,255,0.25);   /* etrafında hafif mavi parlama */
+    /* Başlığın yanındaki otomatik zincir (bağlantı) ikonunu gizle */
+[data-testid="stHeaderActionElements"] { display: none; }
 }
 /* Yazı kutusunun kendi gri çerçevesini gizle: hap kutusunun içinde görünmez olsun */
 .st-key-arama [data-testid="stTextInput"] div {
@@ -71,6 +73,18 @@ st.html("""
 [data-testid="stColumn"]:has([class*="st-key-kart_"]) { display: flex; flex-direction: column; }
 [data-testid="stColumn"]:has([class*="st-key-kart_"]) > [data-testid="stVerticalBlock"] { flex: 1; }
 [data-testid="stColumn"]:has([class*="st-key-kart_"]) [data-testid="stLayoutWrapper"] { flex: 1; display: flex; flex-direction: column; }
+/* --- Yükleme ekranı (tarama sırasında): küçük, tek satır --- */
+.yukleme { display:flex; align-items:center; justify-content:center; gap:12px; padding:6px 0 10px; }  /* halka ve yazılar yan yana, ortada */
+.halka {                                            /* dönen neon halka */
+    width:26px; height:26px; border-radius:50%;     /* küçük daire */
+    border:3px solid rgba(31,182,255,0.15);         /* sönük mavi halka */
+    border-top-color:#1fb6ff; border-right-color:#7fe3ff;  /* üst ve sağ kenar parlak: dönünce "kuyruk" gibi görünür */
+    box-shadow:0 0 12px rgba(31,182,255,0.55);      /* hafif parlama */
+    animation: don 1s linear infinite;              /* "don" hareketini 1 saniyede bir, sonsuza kadar tekrarla */
+}
+@keyframes don { to { transform: rotate(360deg); } }  /* "don" hareketi: 360 derece dön */
+.yukleme-baslik { font-size:1rem; font-weight:700; color:#e8eefc; text-shadow:0 0 8px rgba(31,182,255,0.6); }  /* parlayan beyaz yazı */
+.yukleme-alt    { font-size:0.85rem; color:#9fb3d9; }  /* gri-mavi alt yazı */
 </style>
 """)
 
@@ -100,21 +114,9 @@ with sag:
     with st.container(key="hero"):  # key: CSS bu resmi "st-key-hero" adıyla buluyor
         st.image("assets/hero.png")
 
-if basildi:
-    if not adres:
-        st.warning("Önce bir site adresi yaz.")
-    else:
-        adres = adres.strip()
-        # "ornek.com.tr" yazıldıysa başına https:// ekliyoruz.
-        if not adres.startswith("http"):
-            adres = "https://" + adres
-        # Tarama 1-2 dakika sürer, bu sırada bekleme yazısı dönsün.
-        with st.spinner("Taranıyor, 1-2 dakika sürebilir..."):
-            dosya_yolu = siteyi_uc_durumda_tara(adres)
-        # Rapor sayfası bu siteyi seçili göstersin diye adını hafızaya yazıyoruz.
-        st.session_state["son_taranan"] = Path("data/sonuclar") / Path(dosya_yolu).name
-        # Tarama bitince rapor sayfasına geçiyoruz.
-        st.switch_page("pages/1_Site_Raporu.py")
+# Yükleme ekranının yeri: arama çubuğunun hemen altı, kartların üstü.
+# Boşken yer kaplamaz; tarama başlayınca içi dolacak.
+yer = st.empty()
 
 # --- Dört kart ---
 # Her kart: (ikon dosyası, başlık, açıklama). Yazılar resimde değil, gerçek yazı: her ekranda keskin.
@@ -132,3 +134,29 @@ for sutun, (dosya, baslik, aciklama) in zip(st.columns(4), kartlar):  # her süt
             f'<p class="kart-baslik">{baslik}</p><p class="kart-aciklama">{aciklama}</p>',  # başlık + açıklama, sınıf adlarıyla
             unsafe_allow_html=True,
         )
+
+# --- Tarama: kartlardan SONRA ---
+# Streamlit sayfayı yukarıdan aşağıya çizer. Tarama 1-2 dakika sürdüğü için kartlardan önce olursa
+# kartlar tarama bitene kadar çizilmez. Bu yüzden önce kartları çizip taramayı en sona koyduk;
+# yükleme ekranı yine de yukarıda ayırdığımız "yer"de (arama çubuğunun altında) görünür.
+if basildi:
+    if not adres:
+        yer.warning("Önce bir site adresi yaz.")  # uyarı da arama çubuğunun altında çıksın
+    else:
+        adres = adres.strip()
+        # "ornek.com.tr" yazıldıysa başına https:// ekliyoruz.
+        if not adres.startswith("http"):
+            adres = "https://" + adres
+        yer.html("""
+        <div class="yukleme">
+          <div class="halka"></div>
+          <span class="yukleme-baslik">Site taranıyor…</span>
+          <span class="yukleme-alt">Bu işlem 1-2 dakika sürebilir</span>
+        </div>
+        """)  # yükleme ekranını ayrılan yere koy (class adları yukarıdaki CSS kurallarıyla eşleşiyor)
+        dosya_yolu = siteyi_uc_durumda_tara(adres)  # asıl tarama (Satı'nın fonksiyonu, değişmedi)
+        yer.empty()  # tarama bitti: yükleme ekranını sil
+        # Rapor sayfası bu siteyi seçili göstersin diye adını hafızaya yazıyoruz.
+        st.session_state["son_taranan"] = Path("data/sonuclar") / Path(dosya_yolu).name
+        # Tarama bitince rapor sayfasına geçiyoruz.
+        st.switch_page("pages/1_Site_Raporu.py")
