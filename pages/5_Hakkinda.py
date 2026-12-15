@@ -1,7 +1,5 @@
 import streamlit as st
 
-st.set_page_config(page_title="Hakkında", page_icon="🍪", layout="wide")
-
 st.title("Çerez İzi Hakkında")
 st.caption("Projemiz ve ekibimiz hakkında bilgi edinin")
 
