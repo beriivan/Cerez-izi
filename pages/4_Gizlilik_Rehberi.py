@@ -1,7 +1,5 @@
 import streamlit as st
 
-st.set_page_config(page_title="Gizlilik Rehberi", page_icon="🛡️", layout="wide")
-
 st.title("Dijital Dünyada Daha Güvenli Olun")
 st.caption("Çerezler, takipçiler ve gizlilik riskleri hakkında bilmeniz gerekenler")
 
