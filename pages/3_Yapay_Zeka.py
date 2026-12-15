@@ -7,8 +7,6 @@ KOK = Path(__file__).resolve().parent.parent
 MODEL_CSV = KOK / "data" / "model_sonuclari.csv"
 TAHMIN_CSV = KOK / "data" / "tahminler.csv"
 
-st.set_page_config(page_title="Yapay Zeka", page_icon="🤖", layout="wide")
-
 st.title("Yapay Zeka Destekli Analiz")
 st.caption("Bilinmeyen alan adlarının takipçi olup olmadığını tahmin eden model")
 
@@ -38,7 +36,7 @@ tablo = sonuclar.rename(columns={
     "f1_diger": "F1 (diğer)",
     "makro_f1": "Makro F1",
 })
-st.dataframe(tablo, hide_index=True, use_container_width=True)
+st.dataframe(tablo, hide_index=True, width="stretch")
 st.bar_chart(sonuclar.set_index("model")["makro_f1"])
 
 st.subheader("Listede olmayan alan adları için tahmin")
@@ -55,7 +53,7 @@ st.dataframe(
         columns={"alan_adi": "Alan adı", "takipci_olasiligi": "Takipçi olasılığı"}
     ),
     hide_index=True,
-    use_container_width=True,
+    width="stretch",
 )
 
 st.subheader("Sınırlamalar")
