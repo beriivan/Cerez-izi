@@ -56,9 +56,20 @@ def durumu_olc(url, durum, bekleme_sn=10, tikla_oncesi_bekleme_sn=5, buton_bekle
 
     try:
         with sync_playwright() as p:
-            tarayici = p.chromium.launch(headless=True)
+            tarayici = p.chromium.launch(
+            headless=True,
+            args=["--disable-blink-features=AutomationControlled"],
+)
             # Her durum için yeni context: çerezler boş başlar, durumlar birbirine karışmaz
-            baglam = tarayici.new_context()
+            baglam = tarayici.new_context(
+              locale="tr-TR",
+              timezone_id="Europe/Istanbul",
+              viewport={"width": 1366, "height": 768},
+              user_agent=(
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+    ),
+)
             izin_yakalayici_ekle(baglam)
             sayfa = baglam.new_page()
             sayfa.on("response", yanit_geldi)
