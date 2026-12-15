@@ -46,7 +46,7 @@ def eslesme_bul(buton_metinleri, kelimeler, yasak_kelimeler=()):
 
 
 # Sayfada buton gibi davranan elemanları seçen CSS seçici
-BUTON_SECICI = "button, a, [role=button], input[type=button], input[type=submit]"
+BUTON_SECICI = "button, a, [role=button], input[type=button], input[type=submit], div, span, li"
 
 # Tarayıcıda çalışan küçük kod: elemanların yazısını verir, görünmeyenler için boş yazı verir
 JS_METINLER = """
