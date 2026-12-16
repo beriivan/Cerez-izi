@@ -2,11 +2,11 @@
 
 # Aranacak kelimeler (CLAUDE.md bölüm 7)
 REDDET_KELIMELERI = [
-    "Reddet", "Tümünü reddet", "Hepsini reddet", "Kabul etmiyorum",
+    "Reddet", "Tümünü reddet", "Hepsini reddet", "Kabul etmiyorum", "Reddediyorum",
     "Sadece zorunlu", "Yalnızca gerekli", "Reject all", "Decline", "Only necessary",
 ]
 KABUL_KELIMELERI = [
-    "Kabul et", "Tümünü kabul et", "Hepsini kabul et", "Onayla", "Anladım",
+    "Kabul et", "Tümünü kabul et", "Hepsini kabul et", "Kabul ediyorum", "Onayla", "Anladım",
     "Accept all", "Accept", "I agree",
 ]
 
