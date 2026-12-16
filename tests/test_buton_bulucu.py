@@ -48,3 +48,10 @@ def test_kabul_etmiyorum_kabul_sayilmaz():
 def test_bulunamazsa_none():
     assert eslesme_bul(["Ayarlar", "Gizlilik"], REDDET_KELIMELERI) is None
     assert eslesme_bul([], KABUL_KELIMELERI) is None
+
+def test_reddediyorum_ve_kabul_ediyorum_bulunur():
+    from buton_bulucu import KABUL_KELIMELERI, REDDET_KELIMELERI, eslesme_bul
+
+    yazilar = ["Tercihler", "Reddediyorum", "Kabul Ediyorum"]
+    assert eslesme_bul(yazilar, REDDET_KELIMELERI) == 1
+    assert eslesme_bul(yazilar, KABUL_KELIMELERI, ["Kabul etmiyorum"]) == 2
