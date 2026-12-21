@@ -16,6 +16,8 @@ menu_ikonlari = [  # sıra, menüdeki sayfaların sırasıyla aynı olmalı
     "assets/ikonlar/menu/buyutec.png",  # 2. Site Raporu
     "assets/ikonlar/menu/grafik.png",   # 3. Türkiye Paneli
     "assets/ikonlar/menu/robot.png",  # 4. Yapay Zeka
+    "assets/neon-icons/Set1/shield-lock.png",  # 5. Gizlilik Rehberi (kalkan = gizlilik)
+    "assets/neon-icons/Set2/badge-award.png",    # 6. Hakkında (ampul = bilgi)
 
 ]
 
@@ -26,9 +28,10 @@ for sira, yol in enumerate(menu_ikonlari, start=1):  # sira: 1, 2, 3...
 [data-testid="stSidebarNav"] li:nth-child({sira}) [data-testid="stIconMaterial"] {{
     color: transparent;  /* Streamlit'in kendi ikonunu görünmez yap */
     background: url("data:image/png;base64,{resmi_yaziya_cevir(yol)}") center / contain no-repeat;  /* yerine bizim resim */
-    width: 2rem; height: 2rem; min-width: 2rem;  /* ikon boyutu */
+    width: 2.6rem; height: 2.6rem; min-width: 2.6rem;  /* ikon kutusu: hepsi aynı boy → yazılar aynı hizada başlar */
 }}"""
 css += '[data-testid="stSidebarNav"] a span:has(> [data-testid="stIconMaterial"]) { width: auto; min-width: 1.6rem; }'  # ikonun kutusu da büyüsün
+css += '[data-testid="stSidebarNav"] li:nth-child(1) [data-testid="stIconMaterial"] { background-size: 78%; }'  # sadece Ana Sayfa: kutu aynı, içindeki ev resmi %78 (resmin kendisi iri olduğu için)
 css += """
 [data-testid="stSidebarNavLink"] p { font-size: 1.05rem !important; }  /* menü yazısı biraz büyük */
 [data-testid="stSidebarNavLink"] { padding-top: 0.45rem; padding-bottom: 0.45rem; gap: 0.7rem; }  /* satırlar arası ve ikon-yazı arası nefes */
@@ -41,6 +44,8 @@ sayfalar=[
     st.Page("pages/1_Site_Raporu.py", title="Site Raporu", icon=":material/search:"),
     st.Page("pages/2_Turkiye_Paneli.py", title="Türkiye Paneli", icon=":material/bar_chart:"),
     st.Page("pages/3_Yapay_Zeka.py", title="Yapay Zeka", icon=":material/smart_toy:"),
+    st.Page("pages/4_Gizlilik_Rehberi.py", title="Gizlilik Rehberi", icon=":material/shield:"),  # yeni sayfa: dosyanın yeri, menüdeki adı, yedek ikon
+    st.Page("pages/5_Hakkinda.py", title="Hakkında", icon=":material/info:"),
 ]
 # Menünün en üstüne logoyu koyuyoruz.
 # Menünün en üstüne yazılı logoyu koyuyoruz.
