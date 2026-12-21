@@ -68,8 +68,6 @@ if secilen_dosya is None or not Path(secilen_dosya).exists():
     secilen_dosya = max(dosyalar, key=lambda d: d.stat().st_mtime)  # st_mtime: dosyanın son değişme zamanı
 secilen_dosya = Path(secilen_dosya)
 
-# Üstteki "Durum Seç" kutusunu kaldırdık; sekmeler "İzin yok" durumunu gösteriyor.
-secilen = "izin_yok"
 
 
 # Seçilen dosyayı açıp içindekileri "tarama" adlı bir sözlüğe okuyoruz.
@@ -87,9 +85,33 @@ kisa_ad = secilen_dosya.stem.split(".")[0].capitalize()
 
 # Tasarımdaki başlık: üstte küçük "← Site Raporu" bağlantısı (Ana Sayfa'ya döner), altında başlık ve tarih
 st.markdown('<style>[data-testid="stPageLink"] * { color: #22D3F5 !important; }</style>', unsafe_allow_html=True)  # bağlantı turkuaz olsun
-st.page_link("ana_sayfa.py", label="Site Raporu", icon=":material/arrow_back:")
-st.title(f"{kisa_ad} – Gizlilik Raporu")
-st.caption(f"Analiz Tarihi: {tarih_yazisi}  •  Site: {secilen_dosya.stem}")
+# Başlık solda, durum seçimi sağda küçük bir kutuda (alt alta üç seçenek)
+baslik_yeri, durum_yeri = st.columns([3, 1], vertical_alignment="center")
+
+with baslik_yeri:
+    st.page_link("ana_sayfa.py", label="Site Raporu", icon=":material/arrow_back:")
+    st.title(f"{kisa_ad} – Gizlilik Raporu")
+    st.caption(f"Analiz Tarihi: {tarih_yazisi}  •  Site: {secilen_dosya.stem}")
+
+durum_adlari = {
+    "izin_yok": "Hiçbir şey yapmadan",
+    "reddet": "Reddet",
+    "kabul_et": "Kabul et",
+}
+def durum_etiketi(d):
+    # Ölçülemeyen durumun yanına "(ölçülemedi)" yazıyoruz ki kullanıcı tıklamadan önce bilsin.
+    if tarama["durumlar"][d]["basarili"]:
+        return durum_adlari[d]
+    return f"{durum_adlari[d]} (ölçülemedi)"
+
+with durum_yeri.container(border=True, key="kutu_durum"):
+    secilen = st.radio(
+        "Durum",
+        options=list(durum_adlari.keys()),  # izin_yok, reddet, kabul_et
+        format_func=durum_etiketi,  # ekranda Türkçe adlar (+ ölçülemediyse not)
+        label_visibility="collapsed",  # "Durum" başlığını gizle
+        key="secilen_durum",
+    )
 
 # Özet için şirket listesini ve sitenin kendi alan adını hazırlıyoruz.
 liste = liste_yukle()
@@ -134,6 +156,16 @@ if not tarama["durumlar"]["izin_yok"]["basarili"]:
 
 
 secilen_veri=tarama["durumlar"][secilen]
+
+# Seçilen durum ölçülemediyse kartların üstünde açık bir uyarı gösteriyoruz.
+# Yoksa "-" ve "istek gitmedi" yazıları "bu site temiz" diye yanlış anlaşılabilir.
+if not secilen_veri["basarili"]:
+    if secilen_veri.get("buton_yontemi") == "bulunamadi":  # Reddet/Kabul et: buton bulunamadı
+        st.warning(f"Bu durum ölçülemedi: çerez penceresinde \"{durum_adlari[secilen]}\" butonu bulunamadı. "
+                   "Aşağıdaki sayılar bu durum için geçerli değil.", icon=":material/info:")
+    else:  # Hiçbir şey yapmadan: site açılamadı
+        st.warning("Bu durum ölçülemedi: site tarama sırasında açılamadı. "
+                   "Aşağıdaki sayılar bu durum için geçerli değil.", icon=":material/info:")
 #secilen durumda istekler kaç farklı ülkeye gitti?Ülke yoksa"-"yazıyoruz.
 ulke_sayisi="-"
 if secilen_veri["basarili"] and ULKE_DOSYASI.exists():
@@ -366,15 +398,40 @@ with sekme_sirket:
     if not sirket_satirlari:
         st.write("Bu durumda takipçi şirkete istek gitmedi (ya da bu durum ölçülemedi).")
     else:
-        st.write(f"{len(sirket_satirlari)} şirkete istek gitti.")
-        sirket_df = pd.DataFrame(sirket_satirlari)
-        # Sütun adlarını sade Türkçeye çeviriyoruz.
+        st.write(f"{len(sirket_satirlari)} şirkete istek gitti. Ayrıntı için tablodan bir şirkete tıklayın.")
+        tablo_yeri, detay_yeri = st.columns([3, 2])  # solda tablo, sağda detay paneli
+
+        # Tabloda sadece üç sütun gösteriyoruz; adres listesi sağdaki panelde.
+        sirket_df = pd.DataFrame(sirket_satirlari)[["sirket", "grup", "istek_sayisi"]]
         sirket_df = sirket_df.rename(columns={
             "sirket": "Şirket",
             "grup": "Ne iş yapıyor?",
-            "alan_adi_sayisi": "Kaç adrese bağlandı",
+            "istek_sayisi": "İstek sayısı",
         })
-        st.dataframe(sirket_df, hide_index=True)
+
+        with tablo_yeri:
+            secim = st.dataframe(
+                sirket_df,
+                hide_index=True,
+                on_select="rerun",  # bir satıra tıklanınca sayfa yeniden çalışsın
+                selection_mode="single-row",  # aynı anda tek satır seçilebilsin
+                key="sirket_secimi",
+            )
+
+        # Hangi satır seçildi? secim.selection.rows → ör. [2] (seçilmediyse boş liste [])
+        secili_satirlar = secim.selection.rows
+        if secili_satirlar and secili_satirlar[0] < len(sirket_satirlari):
+            secili = sirket_satirlari[secili_satirlar[0]]  # tıklanan şirket
+        else:
+            secili = sirket_satirlari[0]  # hiçbir şey seçilmediyse ilk şirket
+
+        with detay_yeri.container(border=True, key="kutu_sirket_detay"):
+            st.subheader(secili["sirket"])  # şirketin adı
+            st.caption(secili["grup"])  # ne iş yaptığı
+            st.metric("İstek sayısı", secili["istek_sayisi"])
+            st.markdown("**Bağlandığı adresler**")
+            for adres in secili["alan_adlari"]:  # alfabetik adres listesi
+                st.write("• " + adres)
 
 
 with sekme_sirket:

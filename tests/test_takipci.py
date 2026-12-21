@@ -86,8 +86,9 @@ def test_sirket_tablosu():
     # Sitenin kendisi (ornek.com) tabloya girmez: Google + bilinmeyen.com = 2 satır.
     assert len(satirlar) == 2
     # Google en üstte, grup "Reklam", 2 farklı alan adı (tekrar eden sayılmaz).
-    assert satirlar[0] == {"sirket": "Google", "grup": "Reklam", "alan_adi_sayisi": 2}
-    # Bilinmeyen şirketin adı olarak alan adı yazılır, grubu "Bilinmiyor" olur.
+    assert satirlar[0] == {"sirket": "Google", "grup": "Reklam", "alan_adi_sayisi": 2,
+                           "istek_sayisi": 3,
+                           "alan_adlari": ["ads.google.com", "google-analytics.com"]}
     assert satirlar[1]["sirket"] == "bilinmeyen.com"
     assert satirlar[1]["grup"] == "Bilinmiyor"
 

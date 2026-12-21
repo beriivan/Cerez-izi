@@ -54,7 +54,8 @@ def durum_sirketleri(istekler,site_alan_adi,liste):
         sirket = takipci_bul(alan_adi, liste)["sirket"]
         if sirket == "Bilinmiyor":
             sirket = alan_adi
-        sirketler.add(sirket)
+        sirketler.add(
+            sirket)
     return sirketler
 
 # Tracker Radar'ın İngilizce kategorilerini sade Türkçe gruplara çeviriyoruz.
@@ -121,11 +122,13 @@ def sirket_tablosu(istekler, site_alan_adi, liste):
 
         # Şirket ilk kez görülüyorsa boş bir kayıt açıyoruz.
         if sirket not in sirketler:
-            sirketler[sirket] = {"alan_adlari": set(), "kategoriler": []}
+            sirketler[sirket] = {"alan_adlari": set(), "kategoriler": [],
+                                 "istek_sayisi": 0}  # istek sayacı 0'dan başlar
 
         # Alan adını (küme olduğu için tekrar etmez) ve kategorilerini ekliyoruz.
         sirketler[sirket]["alan_adlari"].add(alan_adi)
         sirketler[sirket]["kategoriler"].extend(bilgi["kategoriler"])
+        sirketler[sirket]["istek_sayisi"] += 1  # bu şirkete giden her istekte 1 artır
 
     # Sözlüğü tablo satırlarına çeviriyoruz.
     satirlar = []
@@ -134,6 +137,8 @@ def sirket_tablosu(istekler, site_alan_adi, liste):
             "sirket": sirket,
             "grup": kategori_grubu(kayit["kategoriler"]),
             "alan_adi_sayisi": len(kayit["alan_adlari"]),
+            "istek_sayisi": kayit["istek_sayisi"],  # şirkete giden toplam istek
+            "alan_adlari": sorted(kayit["alan_adlari"]),  # adreslerin listesi (detay paneli için), alfabetik
         })
 
     # Önce gruba göre (Reklam en üstte), sonra alan adı sayısı çok olan üstte.
