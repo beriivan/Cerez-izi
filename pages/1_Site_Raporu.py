@@ -15,7 +15,7 @@ from cerez_izi.analiz.takipci import durum_sirketleri, tracker_radar_oku
 from cerez_izi.olcum.tarayici import alan_adi_bul
 from cerez_izi.analiz.bilgi_turleri import durum_bilgi_sirketleri, BILGI_ADLARI
 from cerez_izi.analiz.puanlama import not_hesapla
-from cerez_izi.analiz.takipci import durum_sirketleri, tracker_radar_oku, sirket_tablosu,durum_takipcileri
+from cerez_izi.analiz.takipci import durum_sirketleri, tracker_radar_oku, sirket_tablosu,durum_takipcileri, logo_dosya_adi
 from cerez_izi.analiz.puanlama import not_hesapla, ozet_yaz
 from cerez_izi.analiz.bilgi_turleri import durum_bilgi_sirketleri,BILGI_ADLARI,izin_adlari_bul
 from cerez_izi.analiz.ulke import  ULKE_DOSYASI,ip_ulkeleri_bul,ulkeleri_say,ulke_adi_bul
@@ -84,12 +84,14 @@ tarih_yazisi = f"{gun} {AY_ADLARI[int(ay) - 1]} {yil}"  # ay 12 → listenin 11.
 kisa_ad = secilen_dosya.stem.split(".")[0].capitalize()
 
 # Tasarımdaki başlık: üstte küçük "← Site Raporu" bağlantısı (Ana Sayfa'ya döner), altında başlık ve tarih
-st.markdown('<style>[data-testid="stPageLink"] * { color: #22D3F5 !important; }</style>', unsafe_allow_html=True)  # bağlantı turkuaz olsun
 # Başlık solda, durum seçimi sağda küçük bir kutuda (alt alta üç seçenek)
 baslik_yeri, durum_yeri = st.columns([3, 1], vertical_alignment="center")
 
 with baslik_yeri:
-    st.page_link("ana_sayfa.py", label="Site Raporu", icon=":material/arrow_back:")
+    # "← Site Raporu": Ana Sayfa'ya dönen turkuaz bağlantı. href="/" = uygulamanın ilk sayfası.
+    # (st.page_link yerine düz bağlantı: sunucu yeni açılmışken de hata vermiyor)
+    st.markdown('<a href="/" target="_self" style="color:#22D3F5; text-decoration:none;">← Site Raporu</a>',
+                unsafe_allow_html=True)
     st.title(f"{kisa_ad} – Gizlilik Raporu")
     st.caption(f"Analiz Tarihi: {tarih_yazisi}  •  Site: {secilen_dosya.stem}")
 
@@ -390,48 +392,116 @@ with sekme_karsi:
 
 
 with sekme_sirket:
-    # Şirket tablosu: seçilen durumda veri alan şirketler ve ne iş yaptıkları.
-    st.subheader("Verileriniz hangi şirketlere gitti?")
+    # Şirketler: solda aranabilir şirket listesi, sağda seçilen şirketin detay kartı.
     sirket_satirlari = sirket_tablosu(tarama["durumlar"][secilen]["istekler"], site_alan_adi, liste)
+    # Listede en çok istek giden şirket en üstte olsun
+    sirket_satirlari.sort(key=lambda s: -s["istek_sayisi"])
 
     # Hiç şirket yoksa (ya da durum ölçülemediyse) kısa bir not yazıyoruz.
     if not sirket_satirlari:
         st.write("Bu durumda takipçi şirkete istek gitmedi (ya da bu durum ölçülemedi).")
     else:
-        st.write(f"{len(sirket_satirlari)} şirkete istek gitti. Ayrıntı için tablodan bir şirkete tıklayın.")
-        tablo_yeri, detay_yeri = st.columns([3, 2])  # solda tablo, sağda detay paneli
+        # Her grup için kısa, genel bir açıklama (şirkete özel bilgi uydurmuyoruz)
+        GRUP_ACIKLAMALARI = {
+            "Reklam": "Reklam gösterme ve reklam hedefleme hizmetleri sunar.",
+            "İstatistik": "Ziyaretçi istatistikleri ve ölçüm hizmetleri sunar.",
+            "Sosyal medya": "Sosyal medya hizmetleri ve paylaşım düğmeleri sunar.",
+            "Giriş ve ödeme": "Giriş yapma ve ödeme hizmetleri sunar.",
+            "Sayfanın çalışması için": "Sayfanın çalışması için dosya, yazı tipi gibi hizmetler sunar.",
+            "Diğer": "Takipçi listelerinde 'diğer' hizmetler arasında geçiyor.",
+            "Bilinmiyor": "Takipçi listelerinde yer almıyor; ne iş yaptığı bilinmiyor.",
+        }
+        LOGO_KLASORU = Path("assets/logolar")
 
-        # Tabloda sadece üç sütun gösteriyoruz; adres listesi sağdaki panelde.
-        sirket_df = pd.DataFrame(sirket_satirlari)[["sirket", "grup", "istek_sayisi"]]
-        sirket_df = sirket_df.rename(columns={
-            "sirket": "Şirket",
-            "grup": "Ne iş yapıyor?",
-            "istek_sayisi": "İstek sayısı",
-        })
+        def logo_goster(yer, sirket, boy):
+            # Logo dosyası varsa onu, yoksa baş harfli neon yuvarlak gösterir.
+            dosya = LOGO_KLASORU / logo_dosya_adi(sirket)
+            if dosya.exists():
+                yer.image(str(dosya), width=boy)
+            else:
+                yer.markdown(
+                    f'<div style="width:{boy}px; height:{boy}px; border-radius:50%; '
+                    f'background:linear-gradient(135deg,#1E90FF,#8B4DFF); color:white; font-weight:700; '
+                    f'font-size:{boy // 2}px; display:flex; align-items:center; justify-content:center; '
+                    f'box-shadow:0 0 10px rgba(31,182,255,0.5);">{sirket[0].upper()}</div>',
+                    unsafe_allow_html=True,
+                )
 
-        with tablo_yeri:
-            secim = st.dataframe(
-                sirket_df,
-                hide_index=True,
-                on_select="rerun",  # bir satıra tıklanınca sayfa yeniden çalışsın
-                selection_mode="single-row",  # aynı anda tek satır seçilebilsin
-                key="sirket_secimi",
-            )
+        def sirket_sec(ad):
+            # Listedeki düğmeye tıklanınca seçilen şirketi hafızaya yazar.
+            st.session_state["secili_sirket"] = ad
 
-        # Hangi satır seçildi? secim.selection.rows → ör. [2] (seçilmediyse boş liste [])
-        secili_satirlar = secim.selection.rows
-        if secili_satirlar and secili_satirlar[0] < len(sirket_satirlari):
-            secili = sirket_satirlari[secili_satirlar[0]]  # tıklanan şirket
-        else:
-            secili = sirket_satirlari[0]  # hiçbir şey seçilmediyse ilk şirket
+        liste_yeri, detay_yeri = st.columns([1, 1])
 
+        # ---------- SOL KART: şirket listesi ----------
+        with liste_yeri.container(border=True, key="kutu_sirket_liste"):
+            st.subheader("Tespit Edilen Şirketler")
+            aranan = st.text_input("Şirket ara", placeholder="Şirket ara…", icon=":material/search:",
+                                   label_visibility="collapsed", key="sirket_ara")
+            # Aranan yazı şirket adında geçiyorsa listede kalsın (büyük/küçük harf fark etmez)
+            gorunenler = [s for s in sirket_satirlari if aranan.lower() in s["sirket"].lower()]
+
+            # Seçili şirket: hafızadaki; listede yoksa ilk şirket
+            adlar = [s["sirket"] for s in sirket_satirlari]
+            if st.session_state.get("secili_sirket") not in adlar:
+                st.session_state["secili_sirket"] = adlar[0]
+            secili = next(s for s in sirket_satirlari if s["sirket"] == st.session_state["secili_sirket"])
+
+            if not gorunenler:
+                st.caption("Bu adla bir şirket bulunamadı.")
+            with st.container(height=420, border=False):  # liste uzunsa kutu içinde kaydırılsın
+                for i, s in enumerate(gorunenler):
+                    logo_yeri, ad_yeri, dugme_yeri = st.columns([1, 4, 2], vertical_alignment="center")
+                    logo_goster(logo_yeri, s["sirket"], 36)
+                    ad_yeri.markdown(f"**{s['sirket']}**  \n<span style='color:#9CA3AF; font-size:0.85rem'>{s['grup']}</span>",
+                                     unsafe_allow_html=True)
+                    dugme_yeri.button(
+                        f"{s['istek_sayisi']} istek ›",
+                        key=f"sirket_dugme_{i}",
+                        on_click=sirket_sec, args=(s["sirket"],),  # tıklanınca bu şirketi seç
+                        type="primary" if s["sirket"] == secili["sirket"] else "secondary",  # seçili olan turkuaz
+                        width="stretch",
+                    )
+
+        # ---------- SAĞ KART: seçilen şirketin detayı ----------
         with detay_yeri.container(border=True, key="kutu_sirket_detay"):
-            st.subheader(secili["sirket"])  # şirketin adı
-            st.caption(secili["grup"])  # ne iş yaptığı
-            st.metric("İstek sayısı", secili["istek_sayisi"])
-            st.markdown("**Bağlandığı adresler**")
-            for adres in secili["alan_adlari"]:  # alfabetik adres listesi
-                st.write("• " + adres)
+            st.subheader(f"{secili['sirket']} Detayları")
+            logo_yeri, yazi_yeri = st.columns([1, 3], vertical_alignment="center")
+            logo_goster(logo_yeri, secili["sirket"], 80)
+            yazi_yeri.markdown(f"### {secili['sirket']}")
+            yazi_yeri.caption(GRUP_ACIKLAMALARI.get(secili["grup"], ""))
+
+            # Bilgi tablosu: solda başlık, sağda değer
+            for baslik, deger in [("Kategori", secili["grup"]),
+                                  ("İstek Sayısı", secili["istek_sayisi"]),
+                                  ("Taraf Türü", "Üçüncü Taraf")]:  # sitenin kendisi bu listede yok
+                sol, sag = st.columns(2)
+                sol.markdown(f"<span style='color:#9CA3AF'>{baslik}</span>", unsafe_allow_html=True)
+                sag.markdown(f"**{deger}**")
+
+            st.markdown("**En Çok Görülen Alanlar**")
+            # Adresler haplar hâlinde (en çok istek giden önce); çok uzun olmasın diye ilk 6
+            haplar = "".join(
+                f"<span style='display:inline-block; margin:3px; padding:4px 12px; border-radius:999px; "
+                f"border:1px solid #22D3F5; color:#E8EEFC; font-size:0.85rem;'>{adres}</span>"
+                for adres in secili["alan_adlari"][:6]
+            )
+            st.markdown(haplar, unsafe_allow_html=True)
+
+            # En çok istek giden şirket seçiliyse küçük bir bilgi notu
+            if secili["sirket"] == sirket_satirlari[0]["sirket"]:
+                st.info(f"{secili['sirket']}, bu sitede en çok istek giden üçüncü taraf şirkettir.",
+                        icon=":material/info:")
+
+        # Liste satırlarındaki düğmeler: yuvarlak hap görünümü
+        st.markdown(
+            """<style>
+            .st-key-kutu_sirket_liste button { border-radius: 999px !important; }
+            .st-key-kutu_sirket_liste button[kind="primary"] { background:#22D3F5 !important; color:#06122E !important;
+                border-color:#22D3F5 !important; box-shadow:0 0 10px rgba(34,211,245,0.5); }
+            </style>""",
+            unsafe_allow_html=True,
+        )
 
 
 with sekme_sirket:

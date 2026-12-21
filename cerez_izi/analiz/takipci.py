@@ -115,18 +115,20 @@ def sirket_tablosu(istekler, site_alan_adi, liste):
             continue
 
         bilgi = takipci_bul(alan_adi, liste)
-        # Şirket bilinmiyorsa alan adının kendisini şirket adı gibi kullanıyoruz.
+        # Şirket bilinmiyorsa (ya da listede adı boşsa) alan adının kendisini şirket adı gibi kullanıyoruz.
         sirket = bilgi["sirket"]
-        if sirket == "Bilinmiyor":
+        if not sirket or sirket == "Bilinmiyor":
             sirket = alan_adi
 
         # Şirket ilk kez görülüyorsa boş bir kayıt açıyoruz.
         if sirket not in sirketler:
-            sirketler[sirket] = {"alan_adlari": set(), "kategoriler": [],
+            sirketler[sirket] = {"alan_adlari": {}, "kategoriler": [],
                                  "istek_sayisi": 0}  # istek sayacı 0'dan başlar
+            # alan_adlari artık sözlük: {adres: o adrese giden istek sayısı}
 
-        # Alan adını (küme olduğu için tekrar etmez) ve kategorilerini ekliyoruz.
-        sirketler[sirket]["alan_adlari"].add(alan_adi)
+        # Adresin sayacını 1 artırıyoruz (ilk kez görülüyorsa .get ile 0'dan başlar), kategorileri ekliyoruz.
+        adresler = sirketler[sirket]["alan_adlari"]
+        adresler[alan_adi] = adresler.get(alan_adi, 0) + 1
         sirketler[sirket]["kategoriler"].extend(bilgi["kategoriler"])
         sirketler[sirket]["istek_sayisi"] += 1  # bu şirkete giden her istekte 1 artır
 
@@ -138,13 +140,19 @@ def sirket_tablosu(istekler, site_alan_adi, liste):
             "grup": kategori_grubu(kayit["kategoriler"]),
             "alan_adi_sayisi": len(kayit["alan_adlari"]),
             "istek_sayisi": kayit["istek_sayisi"],  # şirkete giden toplam istek
-            "alan_adlari": sorted(kayit["alan_adlari"]),  # adreslerin listesi (detay paneli için), alfabetik
+            # Adresler en çok istek gidenden aza doğru (eşitse alfabetik): "En çok görülen alanlar" için
+            "alan_adlari": sorted(kayit["alan_adlari"], key=lambda a: (-kayit["alan_adlari"][a], a)),
         })
 
     # Önce gruba göre (Reklam en üstte), sonra alan adı sayısı çok olan üstte.
     satirlar.sort(key=lambda s: (GRUP_SIRASI.index(s["grup"]) if s["grup"] in GRUP_SIRASI else 99,
                                  -s["alan_adi_sayisi"]))
     return satirlar
+
+def logo_dosya_adi(sirket):
+    # Şirket adından logo dosyasının adını üretir: "RTB House" → "rtb_house.png"
+    return sirket.lower().replace(" ", "_") + ".png"
+
 
 TAKIPCI_GRUPLARI={"Reklam","İstatistik"}
 

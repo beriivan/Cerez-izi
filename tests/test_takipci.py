@@ -135,3 +135,32 @@ def test_istek_gruplari():
     assert istek_gruplari(istekler, "ornek.com", liste) == {
         "Sitenin kendisi": 2, "Reklam şirketleri": 1, "İstatistik şirketleri": 1, "Diğer": 2,
     }
+
+
+def test_sirket_tablosu_adres_sirasi():
+    from cerez_izi.analiz.takipci import sirket_tablosu
+    # Aynı şirketin üç adresi: en çok istek giden adres listenin başında olmalı.
+    liste = {
+        "a.reklam.com": {"sirket": "ReklamAS", "kategoriler": ["Advertising"]},
+        "b.reklam.com": {"sirket": "ReklamAS", "kategoriler": ["Advertising"]},
+        "c.reklam.com": {"sirket": "ReklamAS", "kategoriler": ["Advertising"]},
+    }
+    istekler = [{"alan_adi": "a.reklam.com"}] + [{"alan_adi": "c.reklam.com"}] * 3 + [{"alan_adi": "b.reklam.com"}] * 2
+    satir = sirket_tablosu(istekler, "ornek.com", liste)[0]
+    assert satir["alan_adlari"] == ["c.reklam.com", "b.reklam.com", "a.reklam.com"]  # 3, 2, 1 istek
+    assert satir["istek_sayisi"] == 6
+
+
+def test_logo_dosya_adi():
+    from cerez_izi.analiz.takipci import logo_dosya_adi
+    assert logo_dosya_adi("Google") == "google.png"
+    assert logo_dosya_adi("RTB House") == "rtb_house.png"
+    assert logo_dosya_adi("Amazon.com") == "amazon.com.png"
+
+
+def test_sirket_tablosu_adsiz_sirket():
+    from cerez_izi.analiz.takipci import sirket_tablosu
+    # Tracker Radar'da bazı kayıtların şirket adı boş (None) geliyor: alan adı kullanılmalı.
+    liste = {"adsiz.com": {"sirket": None, "kategoriler": ["Advertising"]}}
+    satir = sirket_tablosu([{"alan_adi": "adsiz.com"}], "ornek.com", liste)[0]
+    assert satir["sirket"] == "adsiz.com"
