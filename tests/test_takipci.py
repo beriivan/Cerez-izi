@@ -164,3 +164,11 @@ def test_sirket_tablosu_adsiz_sirket():
     liste = {"adsiz.com": {"sirket": None, "kategoriler": ["Advertising"]}}
     satir = sirket_tablosu([{"alan_adi": "adsiz.com"}], "ornek.com", liste)[0]
     assert satir["sirket"] == "adsiz.com"
+
+
+def test_sitenin_kendisi():
+    from cerez_izi.analiz.takipci import sitenin_kendisi
+    assert sitenin_kendisi("temu.com", "temu.com")           # sitenin kendi adresi
+    assert sitenin_kendisi("kwcdn.com", "temu.com")          # Temu'nun kendi resim sunucusu
+    assert not sitenin_kendisi("kwcdn.com", "a101.com")      # başka sitede üçüncü taraf sayılır
+    assert not sitenin_kendisi("google.com", "temu.com")

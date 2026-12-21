@@ -109,7 +109,8 @@ def durum_etiketi(d):
 with durum_yeri.container(border=True, key="kutu_durum"):
     secilen = st.radio(
         "Durum",
-        options=list(durum_adlari.keys()),  # izin_yok, reddet, kabul_et
+        options=["kabul_et", "reddet", "izin_yok"],  # ekranda sıra: Kabul et, Reddet, Hiçbir şey yapmadan
+        index=2,  # açılışta yine "Hiçbir şey yapmadan" seçili olsun
         format_func=durum_etiketi,  # ekranda Türkçe adlar (+ ölçülemediyse not)
         label_visibility="collapsed",  # "Durum" başlığını gizle
         key="secilen_durum",

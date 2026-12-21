@@ -4,7 +4,7 @@ import json
 import sqlite3
 from pathlib import Path
 
-from cerez_izi.analiz.takipci import takipci_bul, tracker_radar_oku
+from cerez_izi.analiz.takipci import takipci_bul, tracker_radar_oku, sitenin_kendisi
 from cerez_izi.olcum.tarayici import alan_adi_bul
 
 
@@ -104,7 +104,7 @@ def sonucu_kaydet(json_yolu, kategori, yol=VERITABANI_YOLU, liste=None):
             # Bu alan adını bu durumda zaten yazdıysak atla.
 
             # İstek sitenin kendi alan adına gidiyorsa takipçi değildir, atla.
-            if alan_adi == site_alan_adi:
+            if sitenin_kendisi(alan_adi, site_alan_adi):
                 continue
 
 

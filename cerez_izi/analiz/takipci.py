@@ -48,7 +48,7 @@ def durum_sirketleri(istekler,site_alan_adi,liste):
     sirketler=set()
     for istek in istekler:
         alan_adi = istek["alan_adi"]
-        if alan_adi ==site_alan_adi:
+        if sitenin_kendisi(alan_adi, site_alan_adi):
             continue
 
         sirket = takipci_bul(alan_adi, liste)["sirket"]
@@ -111,7 +111,7 @@ def sirket_tablosu(istekler, site_alan_adi, liste):
         alan_adi = istek["alan_adi"]
 
         # Sitenin kendi alan adına giden istekler takipçi sayılmaz.
-        if alan_adi == site_alan_adi:
+        if sitenin_kendisi(alan_adi, site_alan_adi):
             continue
 
         bilgi = takipci_bul(alan_adi, liste)
@@ -149,6 +149,32 @@ def sirket_tablosu(istekler, site_alan_adi, liste):
                                  -s["alan_adi_sayisi"]))
     return satirlar
 
+# Sitenin kendisine ait ama farklı adresli sunucular (resim/dosya sunucusu gibi).
+# Bunlar üçüncü taraf takipçi değil, sitenin kendi altyapısıdır; "sitenin kendisi" sayılır.
+# Anahtar: sitenin ana alan adı, değer: o siteye ait diğer alan adları.
+KENDI_ALAN_ADLARI = {
+    "temu.com": {"kwcdn.com"},
+    "amazon.com.tr": {"media-amazon.com", "ssl-images-amazon.com"},
+    "github.com": {"githubassets.com"},
+    "instagram.com": {"cdninstagram.com"},
+    "mediamarkt.com.tr": {"mmst.eu", "mmsrg.com"},
+    "migros.com.tr": {"migrosone.com"},
+    "hurriyet.com.tr": {"hurimg.com"},
+    "sozcu.com.tr": {"sozcucdn.com"},
+    "milliyet.com.tr": {"milimaj.com"},
+    "sabah.com.tr": {"tmgrup.com.tr"},
+    "takvim.com.tr": {"tmgrup.com.tr"},
+    "trthaber.com": {"trt.com.tr"},
+    "turkiye.gov.tr": {"e-devlet.gov.tr"},
+    "mynet.com": {"mynet.com.tr"},
+    "haberturk.com": {"ciner.com.tr"},
+    "hepsiburada.com": {"hepsiburada.net"},
+}
+
+def sitenin_kendisi(alan_adi, site_alan_adi):
+    # İstek sitenin kendi adresine ya da kendi sunucusuna mı gidiyor?
+    return alan_adi == site_alan_adi or alan_adi in KENDI_ALAN_ADLARI.get(site_alan_adi, set())
+
 def logo_dosya_adi(sirket):
     # Şirket adından logo dosyasının adını üretir: "RTB House" → "rtb_house.png"
     return sirket.lower().replace(" ", "_") + ".png"
@@ -161,7 +187,7 @@ def durum_takipcileri(istekler,site_alan_adi,liste):
     for istek in istekler:
         alan_adi = istek["alan_adi"]
 
-        if alan_adi == site_alan_adi:
+        if sitenin_kendisi(alan_adi, site_alan_adi):
             continue
 
         bilgi=takipci_bul(alan_adi, liste)
@@ -177,7 +203,7 @@ def istek_gruplari(istekler, site_alan_adi, liste):
     sayilar = {"Sitenin kendisi": 0, "Reklam şirketleri": 0, "İstatistik şirketleri": 0, "Diğer": 0}
     for istek in istekler:
         alan_adi = istek["alan_adi"]
-        if alan_adi == site_alan_adi:  # sitenin kendi adresine giden istek
+        if sitenin_kendisi(alan_adi, site_alan_adi):  # sitenin kendi adresine giden istek
             sayilar["Sitenin kendisi"] += 1
             continue
         grup = kategori_grubu(takipci_bul(alan_adi, liste)["kategoriler"])  # şirketin ne iş yaptığı
@@ -211,7 +237,7 @@ def taraf_sayilari(istekler,site_alan_adi):
     birinci=0
     ucuncu=0
     for istek in istekler:
-        if istek["alan_adi"] == site_alan_adi:
+        if sitenin_kendisi(istek["alan_adi"], site_alan_adi):
             birinci +=1
         else:
             ucuncu +=1

@@ -5,6 +5,7 @@
 from pathlib import Path
 import geoip2.database
 import geoip2.errors
+from cerez_izi.analiz.takipci import sitenin_kendisi
 
 from cerez_izi.olcum.tarayici import alan_adi_ayirici
 
@@ -23,7 +24,7 @@ def ulkeleri_say(istekler, site_alan_adi, ip_ulke):
     ulkeler = {}
     for istek in istekler:
         alan_adi = istek["alan_adi"]
-        if alan_adi == site_alan_adi:
+        if sitenin_kendisi(alan_adi, site_alan_adi):
             continue
 
         ulke = ip_ulke.get(istek.get("ip")) or "Bilinmiyor"

@@ -3,7 +3,7 @@
 
 # Her bilgi türü için, o türe işaret eden parametre adları.
 # Adlar küçük harfle yazılı, karşılaştırırken de küçük harfe çevireceğiz.
-from cerez_izi.analiz.takipci import takipci_bul
+from cerez_izi.analiz.takipci import takipci_bul, sitenin_kendisi
 BILGI_TURLERI = {
     "sayfa":["dl","url","u","page","href","location","page_url"],
     "referrer": ["dr", "ref", "referrer", "referer"],
@@ -56,7 +56,7 @@ def durum_bilgi_sirketleri(istekler, site_alan_adi, liste):
         alan_adi = istek["alan_adi"]
 
         # Sitenin kendi alan adına giden istek takipçi sayılmaz, atla.
-        if alan_adi == site_alan_adi:
+        if sitenin_kendisi(alan_adi, site_alan_adi):
             continue
 
         # İsteğin gittiği şirketi buluyoruz; bilinmiyorsa alan adını kullanıyoruz.
