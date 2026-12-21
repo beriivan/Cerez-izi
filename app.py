@@ -63,6 +63,7 @@ st.html("""
 .react-aria-SelectionIndicator { display: none; }
 [data-testid="stSidebarHeader"] { height: auto; padding-top: 1rem; }
 img[data-testid="stSidebarLogo"] { height: 4.5rem; max-width: 120%; }
+[class*="st-key-kutu_"] { background: rgba(17,28,61,0.75); border: 1px solid rgba(31,182,255,0.35) !important; border-radius: 18px; box-shadow: 0 0 18px rgba(31,182,255,0.18); }  /* adı kutu_ ile başlayan tüm kutular: lacivert zemin, mavi kenar, hafif parıltı */
 </style>
 """)
 dalga=resmi_yaziya_cevir(("assets/dalga.png"))

@@ -218,12 +218,12 @@ with sekme_genel:
 
                     grafik_sol,grafik_sag=st.columns([3,2])
 
-                    with grafik_sol.container(border=True,height="stretch"):
+                    with grafik_sol.container(border=True,height="stretch",key="kutu_senaryo"):
                         st.subheader("Senaryolara Göre Veri Aktarımı")
                         st.plotly_chart(grafik,config={"displayModeBar":False})
                         st.caption("İstek sayıları.Ölçülemeyen durumda sütun görünemez.")
 
-                    with grafik_sag.container(border=True,height="stretch"):
+                    with grafik_sag.container(border=True,height="stretch",key="kutu_halka"):
                         st.subheader("Şirketler ne yapıyor?")
                         gruplar={}
                         for satir in sirket_tablosu(secilen_veri["istekler"],site_alan_adi,liste):
@@ -256,7 +256,7 @@ with sekme_genel:
                             st.plotly_chart(halka,config={"displayModeBar":False})
 
                     # Görseldeki gibi: solda ampul ikonu, sağda başlık ve özet cümlesi.
-                    with st.container(border=True):
+                    with st.container(border=True, key="kutu_ozet"):
                         ikon, yazi = st.columns([1, 15], vertical_alignment="center")
                         ikon.markdown("## :material/lightbulb:")
                         yazi.markdown("**Özet Analiz**")
