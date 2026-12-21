@@ -464,7 +464,8 @@ with sekme_sirket:
                     )
 
         # ---------- SAĞ KART: seçilen şirketin detayı ----------
-        with detay_yeri.container(border=True, key="kutu_sirket_detay"):
+        # height="stretch": sağ kart, yanındaki liste kartının boyuna uzar (iki kutu eşit olur)
+        with detay_yeri.container(border=True, height="stretch", key="kutu_sirket_detay"):
             st.subheader(f"{secili['sirket']} Detayları")
             logo_yeri, yazi_yeri = st.columns([1, 3], vertical_alignment="center")
             logo_goster(logo_yeri, secili["sirket"], 80)
