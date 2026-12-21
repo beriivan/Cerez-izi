@@ -7,6 +7,7 @@ import streamlit as st #web arayüzü için
 from pathlib import Path
 import geoip2.database
 import plotly.graph_objects as go
+from cerez_izi.analiz.panel import tum_siteler_ozeti
 
 
 import cerez_izi
@@ -18,7 +19,7 @@ from cerez_izi.analiz.takipci import durum_sirketleri, tracker_radar_oku, sirket
 from cerez_izi.analiz.puanlama import not_hesapla, ozet_yaz
 from cerez_izi.analiz.bilgi_turleri import durum_bilgi_sirketleri,BILGI_ADLARI,izin_adlari_bul
 from cerez_izi.analiz.ulke import  ULKE_DOSYASI,ip_ulkeleri_bul,ulkeleri_say,ulke_adi_bul
-from cerez_izi.analiz.takipci import taraf_sayilari
+from cerez_izi.analiz.takipci import taraf_sayilari, istek_gruplari  # istek_gruplari: "Verileriniz kime gidiyor?" halkası için
 
 
 
@@ -36,6 +37,14 @@ from cerez_izi.analiz.takipci import taraf_sayilari
 def liste_yukle():
     return tracker_radar_oku()
 
+@st.cache_data
+def not_dagilimi_yukle():
+    ozetler =tum_siteler_ozeti("data/sonuclar",liste_yukle())
+    notlar = [o["not"] for o in ozetler if o["not"] in ("A","B","C","D","E")]
+    dagilim = {h: notlar.count(h) for h in  ("A","B","C","D","E")}
+    return dagilim, len(notlar)
+
+
 
 # data/sonuclar klasöründeki tarama dosyalarını buluyoruz (.json uzantılı olanlar).
 # Tarama bittikten sonra okuyoruz ki yeni dosya da listede olsun.
@@ -48,37 +57,39 @@ if not dosyalar:
     st.stop()
 
 
-# Ana sayfadan yeni bir tarama geldiyse onu seçili göster.
+# Ana sayfada yeni bir tarama yapıldıysa onu "rapordaki site" olarak hatırla.
+# (session_state: sayfalar arasında taşınan küçük hafıza)
 if "son_taranan" in st.session_state:
-    st.session_state["secilen_site"] = st.session_state.pop("son_taranan")
+    st.session_state["rapor_sitesi"] = st.session_state.pop("son_taranan")
 
+# Hangi siteyi gösterelim? Ana sayfadan gelen site; yoksa en son taranan dosya.
+secilen_dosya = st.session_state.get("rapor_sitesi")
+if secilen_dosya is None or not Path(secilen_dosya).exists():
+    secilen_dosya = max(dosyalar, key=lambda d: d.stat().st_mtime)  # st_mtime: dosyanın son değişme zamanı
+secilen_dosya = Path(secilen_dosya)
 
-# Üstte iki seçim kutusu yan yana: hangi site, hangi durum.
-secim1, secim2 = st.columns(2)
-secilen_dosya = secim1.selectbox("Site seç", dosyalar, format_func=lambda d: d.stem, key="secilen_site")
-
-
-# 3) Hangi durumu göstereceğimizi kullanıcıya seçtir
-durum_adlari ={
-    "izin_yok":"İzin yok",
-    "reddet":"Reddet",
-    "kabul_et":"Kabul et",}
-
-secilen= secim2.selectbox(
-    "Durum Seç",
-    list(durum_adlari.keys()),
-#seçenekler: izin_yok, reddet, kabul_et
-    format_func=lambda x:durum_adlari[x],)
-
+# Üstteki "Durum Seç" kutusunu kaldırdık; sekmeler "İzin yok" durumunu gösteriyor.
+secilen = "izin_yok"
 
 
 # Seçilen dosyayı açıp içindekileri "tarama" adlı bir sözlüğe okuyoruz.
 with open(secilen_dosya, encoding="utf-8") as dosya:
     tarama = json.load(dosya)
 
-# Başlıkta sitenin adı, altında tarih ve adres.
-st.title(f"{secilen_dosya.stem} – Gizlilik Raporu")
-st.caption(f"Analiz tarihi: {tarama['tarih'][:10]}  •  Site: {secilen_dosya.stem}")
+# Tarihi "2026-12-06" yerine "06 Aralık 2026" diye yazmak için ay adları
+AY_ADLARI = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
+             "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
+yil, ay, gun = tarama["tarih"][:10].split("-")  # "2026-12-06" → "2026", "12", "06"
+tarih_yazisi = f"{gun} {AY_ADLARI[int(ay) - 1]} {yil}"  # ay 12 → listenin 11. elemanı (sayma 0'dan başlar)
+
+# Başlıktaki kısa ad: "a101.com.tr" → "A101"
+kisa_ad = secilen_dosya.stem.split(".")[0].capitalize()
+
+# Tasarımdaki başlık: üstte küçük "← Site Raporu" bağlantısı (Ana Sayfa'ya döner), altında başlık ve tarih
+st.markdown('<style>[data-testid="stPageLink"] * { color: #22D3F5 !important; }</style>', unsafe_allow_html=True)  # bağlantı turkuaz olsun
+st.page_link("ana_sayfa.py", label="Site Raporu", icon=":material/arrow_back:")
+st.title(f"{kisa_ad} – Gizlilik Raporu")
+st.caption(f"Analiz Tarihi: {tarih_yazisi}  •  Site: {secilen_dosya.stem}")
 
 # Özet için şirket listesini ve sitenin kendi alan adını hazırlıyoruz.
 liste = liste_yukle()
@@ -223,37 +234,76 @@ with sekme_genel:
                         st.plotly_chart(grafik,config={"displayModeBar":False})
                         st.caption("İstek sayıları.Ölçülemeyen durumda sütun görünemez.")
 
-                    with grafik_sag.container(border=True,height="stretch",key="kutu_halka"):
-                        st.subheader("Şirketler ne yapıyor?")
-                        gruplar={}
-                        for satir in sirket_tablosu(secilen_veri["istekler"],site_alan_adi,liste):
-                            gruplar[satir["grup"]]=gruplar.get(satir["grup"],0)+1
-                        if not gruplar:
-                            st.write("Bu Durumda Gösterilecek Şirket Yok.")
-                        else :
-                            halka=go.Figure()  # boş bir grafik aç
-                            halka.add_pie(  # halka (donut) grafik
-                                labels=list(gruplar.keys()),  # dilim adları: Reklam, İstatistik...
-                                values=list(gruplar.values()),  # her gruptaki şirket sayısı
-                                hole=0.65,  # ortası boş: %65'i delik, kalın halka olur
-                                textinfo="none",  # dilimlerin üstüne yazı yazma
-                                sort=False,  # dilimleri büyüklüğe göre yeniden sıralama
-                                marker=dict(
-                                    colors=["#1E90FF", "#22C8F5", "#2ECC9A", "#F5A25D", "#6A3DF0"],  # beş renk
-                                    line=dict(color="#0B1A45", width=3),  # dilim aralarında kart renginde ince ayraç
-                                ),
-                                hovertemplate="%{label}: %{value} şirket<extra></extra>",  # fareyle üstüne gelince çıkan yazı
-                            )
+                    # Bu kutuya özel görünüm: beyaz çerçeve + halkaya mavi neon parlama
+                    st.markdown(
+                        """<style>
+                        div.st-key-kutu_halka.st-key-kutu_halka { border: 1.5px solid rgba(255,255,255,0.75) !important; }  /* çerçeve beyaz; seçiciyi uzattık ki app.py'deki mavi kenarı yensin */
+                        .st-key-kutu_halka .pielayer { filter: drop-shadow(0 0 12px rgba(0,145,255,0.7)); }  /* halka parlasın */
+                        </style>""",
+                        unsafe_allow_html=True,
+                    )
+
+                    with grafik_sag.container(border=True, height="stretch", key="kutu_halka"):
+                        st.subheader("Gizlilik Notu Dağılımı")
+
+                        dagilim, toplam = not_dagilimi_yukle()  # taranan tüm sitelerin notları: {"A": 25, ..., "E": 68}
+                        harfler = ["A", "B", "C", "D", "E"]
+
+                        # Görseldeki gibi: halka maviden laciverte tonlarda, noktalar renkli
+                        halka_renkleri = ["#00D2FF", "#008CFF", "#0066FF", "#0047CC", "#003399"]
+                        nokta_renkleri = ["#00D2FF", "#4F5BFF", "#00E5C3", "#F59E0B", "#D946EF"]
+
+                        if toplam == 0:
+                            st.info("Henüz not verilmiş site yok.")
+                        else:
+                            yuzdeler = [round(dagilim[h] / toplam * 100) for h in harfler]
+
+                            halka = go.Figure()
+                            halka.add_trace(go.Pie(
+                                labels=harfler,
+                                values=[dagilim[h] for h in harfler],
+                                hole=0.72,  # ince halka
+                                sort=False,
+                                direction="clockwise",
+                                rotation=90,  # saat 12'den başla
+                                textinfo="none",
+                                marker=dict(colors=halka_renkleri, line=dict(color="#021233", width=2)),
+                                hovertemplate="<b>%{label} notu</b><br>%{value} site<extra></extra>",
+                            ))
+
+                            # Ortada: bu sitenin notu ve o notu alan sitelerin oranı (ör. %73 / E)
+                            if harf in harfler:
+                                orta_yuzde = f"%{yuzdeler[harfler.index(harf)]}"
+                            else:  # site ölçülemediyse
+                                orta_yuzde = "—"
                             halka.update_layout(
-                                height=320,
-                                paper_bgcolor="rgba(0,0,0,0)",  # şeffaf zemin
-                                font=dict(color="white", family="Inter, Poppins, sans-serif"),
-                                margin=dict(l=10, r=10, t=10, b=10),
-                                legend=dict(orientation="v", x=1, y=0.5, yanchor="middle"),  # lejant sağda, dikey
-                                annotations=[dict(text=f"<b>Not</b><br><b>{harf}</b>",  # ortada iki satır yazı
-                                                  showarrow=False, font=dict(size=30, color="white"))],
+                                height=230,
+                                showlegend=False,  # lejantı sağa kendimiz yazıyoruz
+                                paper_bgcolor="rgba(0,0,0,0)",
+                                margin=dict(l=0, r=0, t=5, b=5),
+                                annotations=[
+                                    dict(text=f"<b>{orta_yuzde}</b>", x=0.5, y=0.58, showarrow=False, font=dict(size=34, color="white")),
+                                    dict(text=f"<b>{harf}</b>", x=0.5, y=0.38, showarrow=False, font=dict(size=26, color="white")),
+                                ],
                             )
-                            st.plotly_chart(halka,config={"displayModeBar":False})
+
+                            halka_yeri, lejant_yeri = st.columns([3, 2], vertical_alignment="center")
+                            halka_yeri.plotly_chart(halka, config={"displayModeBar": False}, width="stretch")
+
+                            # Sağdaki liste: parlayan renkli nokta + "A (%27)"
+                            for h, renk, yuzde in zip(harfler, nokta_renkleri, yuzdeler):
+                                lejant_yeri.markdown(
+                                    f"""
+                                    <div style="display:flex; align-items:center; gap:10px; margin:10px 0; color:#E2E8F0; font-size:15px;">
+                                        <span style="width:13px; height:13px; border-radius:50%; background:{renk}; box-shadow:0 0 8px {renk}; display:inline-block;"></span>
+                                        {h} (%{yuzde})
+                                    </div>
+                                    """,
+                                    unsafe_allow_html=True,
+                                )
+
+                        st.caption(f"Taranan {toplam} sitenin notları. Ortada bu sitenin notu ve aynı notu alan sitelerin oranı.")
+
 
                     # Görseldeki gibi: solda ampul ikonu, sağda başlık ve özet cümlesi.
                     with st.container(border=True, key="kutu_ozet"):

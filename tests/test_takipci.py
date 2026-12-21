@@ -114,3 +114,23 @@ def test_taraf_sayilari():
     from cerez_izi.analiz.takipci import taraf_sayilari
     istekler = [{"alan_adi": "ornek.com"}, {"alan_adi": "reklam.com"}, {"alan_adi": "reklam.com"}]
     assert taraf_sayilari(istekler, "ornek.com") == (1, 2)
+
+def test_istek_gruplari():
+    from cerez_izi.analiz.takipci import istek_gruplari
+    liste = {
+        "reklam.com": {"sirket": "ReklamAS", "kategoriler": ["Advertising"]},
+        "olcum.com": {"sirket": "OlcumAS", "kategoriler": ["Analytics"]},
+        "cdn.com": {"sirket": "CdnAS", "kategoriler": ["CDN"]},
+    }
+    istekler = [
+        {"alan_adi": "ornek.com"},
+        {"alan_adi": "ornek.com"},
+        {"alan_adi": "reklam.com"},
+        {"alan_adi": "olcum.com"},
+        {"alan_adi": "cdn.com"},
+        {"alan_adi": "bilinmeyen.com"},
+    ]
+    # Sitenin kendisi 2, reklam 1, istatistik 1; CDN ve bilinmeyen "Diğer"e gider.
+    assert istek_gruplari(istekler, "ornek.com", liste) == {
+        "Sitenin kendisi": 2, "Reklam şirketleri": 1, "İstatistik şirketleri": 1, "Diğer": 2,
+    }

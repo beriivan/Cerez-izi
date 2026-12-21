@@ -159,6 +159,24 @@ def durum_takipcileri(istekler,site_alan_adi,liste):
     return takipciler
 
 
+def istek_gruplari(istekler, site_alan_adi, liste):
+    # Her isteği dört gruptan birine koyup sayıyoruz: "Verileriniz kime gidiyor?" halkası için.
+    sayilar = {"Sitenin kendisi": 0, "Reklam şirketleri": 0, "İstatistik şirketleri": 0, "Diğer": 0}
+    for istek in istekler:
+        alan_adi = istek["alan_adi"]
+        if alan_adi == site_alan_adi:  # sitenin kendi adresine giden istek
+            sayilar["Sitenin kendisi"] += 1
+            continue
+        grup = kategori_grubu(takipci_bul(alan_adi, liste)["kategoriler"])  # şirketin ne iş yaptığı
+        if grup == "Reklam":
+            sayilar["Reklam şirketleri"] += 1
+        elif grup == "İstatistik":
+            sayilar["İstatistik şirketleri"] += 1
+        else:  # CDN, sosyal medya, bilinmeyen... hepsi "Diğer"
+            sayilar["Diğer"] += 1
+    return sayilar
+
+
 
 if __name__ == "__main__":
 
