@@ -1,0 +1,4 @@
+﻿model,precision_takipci,recall_takipci,f1_takipci,precision_diger,recall_diger,f1_diger,makro_f1
+Temel çizgi: hepsine 'takipçi' de,0.771,1.0,0.871,0.0,0.0,0.0,0.435
+Lojistik regresyon,0.959,0.788,0.865,0.554,0.886,0.681,0.773
+LightGBM,0.903,0.864,0.883,0.6,0.686,0.64,0.762
