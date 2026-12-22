@@ -18,3 +18,15 @@ ELLE_SIFIR = {
     "plyr.io",                  # video oynatıcı kütüphanesi
     "pravatar.cc",              # örnek avatar görselleri
 }
+
+
+# İkinci parti: alan adı listesine bakılarak seçildi, model tahminlerine bakılmadı.
+# Kural: Tracker Radar'da olmayan, sitenin kendi sunucusu olan, sadece resim/stil/script veren adresler.
+ELLE_SIFIR_2 = {
+    "hurimg.com",
+    "sozcucdn.com",
+    "milimaj.com",
+    "mmst.eu",
+    "migrosone.com",
+    "mynet.com.tr",
+}
