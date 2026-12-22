@@ -128,22 +128,33 @@ def csv_yaz(satirlar, dosya):
 
 if __name__ == "__main__":
     # Kullanım: python cerez_izi/ml/model.py
+    from elle_liste import ELLE_SIFIR, ELLE_SIFIR_2
+
     kok = Path(__file__).resolve().parent.parent.parent
     ozellikler = csv_oku(kok / "data" / "ozellikler.csv")
     etiketler = csv_oku(kok / "data" / "ozellikler_etiketli.csv")
-    alanlar, X, y, bilinmeyenler, X_bilinmeyen = veri_hazirla(ozellikler, etiketler)
-    print("Etiketli alan adı:", len(y), "| takipçi (1):", int(y.sum()), "| diğer (0):", int(len(y) - y.sum()))
-    print("Etiketsiz (tahmin edilecek):", len(bilinmeyenler))
 
-    tablo = sonuc_tablosu(X, y)
-    csv_yaz(tablo, kok / "data" / "model_sonuclari.csv")
-    for satir in tablo:
-        print(satir)
+    # İki çalıştırma: ana sonuç (ilk liste) ve ikinci parti CDN'ler eklenmiş hali (_cdn2)
+    calistirmalar = [
+        ("ana", ELLE_SIFIR, ""),
+        ("cdn2", ELLE_SIFIR | ELLE_SIFIR_2, "_cdn2"),
+    ]
+    for ad, elle_liste, ek in calistirmalar:
+        print("=== Çalıştırma:", ad, "===")
+        alanlar, X, y, bilinmeyenler, X_bilinmeyen = veri_hazirla(
+            ozellikler, etiketler, elle_sifir=elle_liste
+        )
+        print("Etiketli alan adı:", len(y), "| takipçi (1):", int(y.sum()), "| diğer (0):", int(len(y) - y.sum()))
+        print("Etiketsiz (tahmin edilecek):", len(bilinmeyenler))
 
-    # En yüksek makro F1'e sahip modelle tahmin yapılır
-    en_iyi = max(tablo[1:], key=lambda s: s["makro_f1"])["model"]
-    tahminler = tahmin_yap(modelleri_olustur()[en_iyi], X, y, bilinmeyenler, X_bilinmeyen)
-    tahminler.sort(key=lambda t: -t["takipci_olasiligi"])
-    csv_yaz(tahminler, kok / "data" / "tahminler.csv")
-    print("Tahmin için kullanılan model:", en_iyi)
-    print("Tahminler:", kok / "data" / "tahminler.csv")
+        tablo = sonuc_tablosu(X, y)
+        csv_yaz(tablo, kok / "data" / ("model_sonuclari" + ek + ".csv"))
+        for satir in tablo:
+            print(satir)
+
+        # En yüksek makro F1'e sahip modelle tahmin yapılır
+        en_iyi = max(tablo[1:], key=lambda s: s["makro_f1"])["model"]
+        tahminler = tahmin_yap(modelleri_olustur()[en_iyi], X, y, bilinmeyenler, X_bilinmeyen)
+        tahminler.sort(key=lambda t: -t["takipci_olasiligi"])
+        csv_yaz(tahminler, kok / "data" / ("tahminler" + ek + ".csv"))
+        print("Tahmin için kullanılan model:", en_iyi)
