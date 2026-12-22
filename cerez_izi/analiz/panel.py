@@ -11,6 +11,39 @@ from cerez_izi.analiz.puanlama import not_hesapla
 from cerez_izi.olcum.tarayici import alan_adi_bul
 from cerez_izi.analiz.takipci import durum_sirketleri, durum_takipcileri
 
+# Bir sayfa açılınca en az bu kadar istek bekliyoruz. Daha azsa sayfa yüklenmemiş demektir
+# (site taramayı engellemiş olabilir). 22 Aralık taramasında engelleyen siteler 1-6 istekte kaldı,
+# düzgün açılan bütün siteler 15'ten fazla istek yaptı.
+EN_AZ_ISTEK = 10
+
+
+def az_istekleri_isaretle(tarama):
+    # Neredeyse hiç yüklenmeyen durumları "ölçülemedi" yapar; yoksa takipçi görünmediği için A notu alırlar.
+    # Dosyayı değiştirmez, yalnızca bellekteki sözlüğü değiştirir.
+    for veri in tarama["durumlar"].values():  # üç durumu tek tek geziyoruz
+        if veri["basarili"] and len(veri["istekler"]) < EN_AZ_ISTEK:
+            veri["basarili"] = False
+            veri["az_istek"] = True  # uyarı yazısında nedenini söyleyebilmek için
+    return tarama
+
+
+def olcum_uyarisi(tarama, durum, durum_adi):
+    # Ölçülemeyen durum için kullanıcıya gösterilecek açıklamayı hazırlar.
+    izin_yok = tarama["durumlar"]["izin_yok"]
+    if izin_yok.get("az_istek"):
+        return "Bu site ölçülemedi: sayfa neredeyse hiç yüklenmedi. Site otomatik taramayı engellemiş olabilir."
+    if not izin_yok["basarili"]:
+        return "Bu site ölçülemedi: site tarama sırasında açılamadı."
+    if tarama["durumlar"][durum].get("az_istek"):
+        return f"\"{durum_adi}\" durumu ölçülemedi: sayfa neredeyse hiç yüklenmedi."
+    # .get(..., {}) eski taramalarda "pencere" bilgisi yoksa hata vermesin diye
+    if tarama.get("pencere", {}).get("pencere_turu") == "yok":
+        return (f"Tarama sırasında bu sitede çerez penceresi görülmedi, bu yüzden \"{durum_adi}\" durumu ölçülemedi. "
+                "\"Hiçbir şey yapmadan\" sonuçlarına bakabilirsiniz.")
+    return (f"Çerez penceresinde \"{durum_adi}\" butonu bulunamadı, bu yüzden bu durum ölçülemedi. "
+            "\"Hiçbir şey yapmadan\" sonuçlarına bakabilirsiniz.")
+
+
 def site_ozeti(tarama, liste):
     # Sitenin kendi alan adı (örn. hurriyet.com.tr): kendine giden istekler takipçi sayılmaz.
     site_alan_adi = alan_adi_bul(tarama["url"])
@@ -52,7 +85,8 @@ def site_ozeti(tarama, liste):
     }
 
 
-def tum_siteler_ozeti(klasor, liste):
+def tum_siteler_ozeti(klasor, liste, siteler=None):
+    # siteler verilirse yalnızca o listedeki siteler sayılır (deneme taramaları karışmasın diye).
     # Her sitenin özetini bu listede topluyoruz.
     ozetler = []
 
@@ -60,6 +94,10 @@ def tum_siteler_ozeti(klasor, liste):
     for dosya in sorted(Path(klasor).glob("*.json")):
         with open(dosya, encoding="utf-8") as f:
             tarama = json.load(f)
+        # Site listede yoksa bu dosyayı atla, sonrakine geç.
+        if siteler is not None and alan_adi_bul(tarama["url"]) not in siteler:
+            continue
+        tarama = az_istekleri_isaretle(tarama)
         # Her dosyanın tek satırlık özetini listeye ekliyoruz.
         ozetler.append(site_ozeti(tarama, liste))
 

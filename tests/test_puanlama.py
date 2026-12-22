@@ -64,3 +64,8 @@ def test_ozet_yaz_temiz_site():
 def test_ozet_yaz_reddet_olculemedi():
     # Reddet ölçülemediyse (None) bunu söylemeli.
     assert "ölçülemedi" in ozet_yaz(5, None, set())
+
+
+def test_ozet_yaz_olculemedi():
+    from cerez_izi.analiz.puanlama import ozet_yaz
+    assert "ölçülemedi" in ozet_yaz(None, None, set())

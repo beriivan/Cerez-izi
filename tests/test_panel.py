@@ -148,3 +148,40 @@ def test_site_ozeti_cdn_takipci_sayilmaz():
     assert ozet["izin_yok"] == 0
     assert ozet["ucuncu_taraf"] == 1
     assert ozet["not"] == "A"
+
+
+def durum_yap(istek_sayisi, basarili=True):
+    # Test için sahte bir durum: istenen sayıda, sitenin kendisine giden istek
+    istek = {"alan_adi": "ornek.com", "parametreler": {}, "govde_parametreleri": {}}
+    return {"basarili": basarili, "istekler": [istek] * istek_sayisi}
+
+
+def test_az_istekleri_isaretle():
+    from cerez_izi.analiz.panel import az_istekleri_isaretle
+    tarama = {"url": "https://ornek.com", "durumlar": {
+        "izin_yok": durum_yap(3), "reddet": durum_yap(20), "kabul_et": durum_yap(0, basarili=False)}}
+    durumlar = az_istekleri_isaretle(tarama)["durumlar"]
+    assert durumlar["izin_yok"]["basarili"] is False and durumlar["izin_yok"]["az_istek"] is True
+    assert durumlar["reddet"]["basarili"] is True  # 20 istek var, normal ölçülmüş
+    assert "az_istek" not in durumlar["kabul_et"]  # zaten ölçülememişti
+
+
+def test_olcum_uyarisi():
+    from cerez_izi.analiz.panel import az_istekleri_isaretle, olcum_uyarisi
+    durumlar = {"izin_yok": durum_yap(50), "reddet": durum_yap(0, False), "kabul_et": durum_yap(0, False)}
+    tarama = {"durumlar": durumlar, "pencere": {"pencere_turu": "yok"}}
+    assert "penceresi görülmedi" in olcum_uyarisi(tarama, "kabul_et", "Kabul et")
+    tarama["pencere"]["pencere_turu"] = "bilgilendirme"
+    assert "butonu bulunamadı" in olcum_uyarisi(tarama, "reddet", "Reddet")
+    durumlar["izin_yok"] = durum_yap(3)
+    assert "engellemiş olabilir" in olcum_uyarisi(az_istekleri_isaretle(tarama), "izin_yok", "Hiçbir şey yapmadan")
+
+
+def test_tum_siteler_ozeti_yalniz_listedekiler(tmp_path):
+    for ad, sayi in (("a.com", 20), ("b.com", 20), ("engelli.com", 2)):
+        tarama = {"url": f"https://{ad}", "durumlar": {
+            "izin_yok": durum_yap(sayi), "reddet": durum_yap(0, False), "kabul_et": durum_yap(0, False)}}
+        (tmp_path / f"{ad}.json").write_text(json.dumps(tarama), encoding="utf-8")
+    ozetler = tum_siteler_ozeti(tmp_path, {}, {"a.com", "engelli.com"})
+    assert [o["site"] for o in ozetler] == ["a.com", "engelli.com"]  # b.com listede yok
+    assert ozetler[1]["not"] == "—"  # neredeyse hiç yüklenmeyen site not almaz

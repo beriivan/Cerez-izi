@@ -17,7 +17,8 @@ def liste_yukle():
  #30 sitenin dosyası büyük, özet hesabını da hatırlasın.
 @st.cache_data
 def ozetleri_yukle():
-    return tum_siteler_ozeti("data/sonuclar", liste_yukle())
+    # Yalnızca siteler.csv'deki siteler: deneme taramaları (Temu, Instagram gibi) sayılara karışmasın
+    return tum_siteler_ozeti("data/sonuclar", liste_yukle(), kategorileri_oku("data/siteler.csv"))
 
 
 ozetler = ozetleri_yukle()

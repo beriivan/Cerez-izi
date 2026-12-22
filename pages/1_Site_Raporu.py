@@ -8,7 +8,7 @@ import streamlit as st #web arayüzü için
 from pathlib import Path
 import geoip2.database
 import plotly.graph_objects as go
-from cerez_izi.analiz.panel import tum_siteler_ozeti
+from cerez_izi.analiz.panel import tum_siteler_ozeti, kategorileri_oku, az_istekleri_isaretle, olcum_uyarisi
 from cerez_izi.analiz.ulke import ULKE_DOSYASI, ip_ulkeleri_bul, ulkeleri_say, ulke_adi_bul, ulke_yuzdeleri, ULKE_KONUMLARI
 
 
@@ -40,7 +40,8 @@ def liste_yukle():
 
 @st.cache_data
 def not_dagilimi_yukle():
-    ozetler =tum_siteler_ozeti("data/sonuclar",liste_yukle())
+    # Yalnızca siteler.csv'deki siteler sayılsın (Türkiye Paneli ile aynı sayılar çıksın)
+    ozetler =tum_siteler_ozeti("data/sonuclar",liste_yukle(),kategorileri_oku("data/siteler.csv"))
     notlar = [o["not"] for o in ozetler if o["not"] in ("A","B","C","D","E")]
     dagilim = {h: notlar.count(h) for h in  ("A","B","C","D","E")}
     return dagilim, len(notlar)
@@ -74,6 +75,8 @@ secilen_dosya = Path(secilen_dosya)
 # Seçilen dosyayı açıp içindekileri "tarama" adlı bir sözlüğe okuyoruz.
 with open(secilen_dosya, encoding="utf-8") as dosya:
     tarama = json.load(dosya)
+# Neredeyse hiç yüklenmeyen durumları "ölçülemedi" sayıyoruz (site taramayı engellemiş olabilir).
+tarama = az_istekleri_isaretle(tarama)
 
 # Tarihi "2026-12-06" yerine "06 Aralık 2026" diye yazmak için ay adları
 AY_ADLARI = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
@@ -165,12 +168,7 @@ secilen_veri=tarama["durumlar"][secilen]
 # Seçilen durum ölçülemediyse kartların üstünde açık bir uyarı gösteriyoruz.
 # Yoksa "-" ve "istek gitmedi" yazıları "bu site temiz" diye yanlış anlaşılabilir.
 if not secilen_veri["basarili"]:
-    if secilen_veri.get("buton_yontemi") == "bulunamadi":  # Reddet/Kabul et: buton bulunamadı
-        st.warning(f"Bu durum ölçülemedi: çerez penceresinde \"{durum_adlari[secilen]}\" butonu bulunamadı. "
-                   "Aşağıdaki sayılar bu durum için geçerli değil.", icon=":material/info:")
-    else:  # Hiçbir şey yapmadan: site açılamadı
-        st.warning("Bu durum ölçülemedi: site tarama sırasında açılamadı. "
-                   "Aşağıdaki sayılar bu durum için geçerli değil.", icon=":material/info:")
+    st.warning(olcum_uyarisi(tarama, secilen, durum_adlari[secilen]), icon=":material/info:")
 #secilen durumda istekler kaç farklı ülkeye gitti?Ülke yoksa"-"yazıyoruz.
 ulke_sayisi="-"
 if secilen_veri["basarili"] and ULKE_DOSYASI.exists():
@@ -347,7 +345,7 @@ with sekme_genel:
                         ikon, yazi = st.columns([1, 15], vertical_alignment="center")
                         ikon.markdown("## :material/lightbulb:")
                         yazi.markdown("**Özet Analiz**")
-                        yazi.caption(ozet_yaz(sayilar["izin_yok"] or 0, sayilar["reddet"], set(reddet_bilgi)))
+                        yazi.caption(ozet_yaz(sayilar["izin_yok"], sayilar["reddet"], set(reddet_bilgi)))
 
 with sekme_genel:
     # "Reddet" ölçülebildiyse ve hâlâ istek gidiyorsa ana bulguyu kırmızı kutuda gösteriyoruz.
@@ -358,7 +356,9 @@ with sekme_genel:
         )
     # Notun nedenlerini açılır bölümde gösteriyoruz.
     with st.expander("Bu not neden verildi?"):
-        if not nedenler:
+        if harf == "—":
+            st.write("Bu site ölçülemediği için not verilmedi.")
+        elif not nedenler:
             st.write("Takipçi şirketlere veri gönderildiğine dair bulgu yok.")
         else:
             for neden in nedenler:
@@ -370,7 +370,7 @@ with sekme_genel:
     for tur ,ad in BILGI_ADLARI.items():
         satir={
             "Bilgi":ad,
-            "Hiçbir şeye tıklamadan": f"{len(izin_yok_bilgi.get(tur, set()))} şirket",
+            "Hiçbir şeye tıklamadan": f"{len(izin_yok_bilgi.get(tur, set()))} şirket" if harf != "—" else "ölçülemedi",
         }
         if reddet["basarili"]:
             satir["\"Reddet\" sonrası"] = f"{len(reddet_bilgi.get(tur, set()))} şirket"

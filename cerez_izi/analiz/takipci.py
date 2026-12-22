@@ -154,6 +154,7 @@ def sirket_tablosu(istekler, site_alan_adi, liste):
 # Anahtar: sitenin ana alan adı, değer: o siteye ait diğer alan adları.
 KENDI_ALAN_ADLARI = {
     "temu.com": {"kwcdn.com"},
+    "amazon.com": {"media-amazon.com", "ssl-images-amazon.com"},
     "amazon.com.tr": {"media-amazon.com", "ssl-images-amazon.com"},
     "github.com": {"githubassets.com"},
     "instagram.com": {"cdninstagram.com"},

@@ -32,6 +32,8 @@ def not_hesapla(izin_yok_sayisi, reddet_sayisi, reddet_bilgi_turleri):
 def ozet_yaz(izin_yok_sayisi, reddet_sayisi,reddet_bilgi_turleri):
     cumleler=[]
     #hiçbir seye tıklanmadan ne oldu
+    if izin_yok_sayisi is None:  # None = ölçülemedi
+        return "Bu site ölçülemedi, bu yüzden bir değerlendirme yapamıyoruz."
     if izin_yok_sayisi > 0:
         cumleler.append(f"Siteye girer girmez,hiçbir şeye tıklamdan {izin_yok_sayisi} şirkete istek gitti.")
     else:
