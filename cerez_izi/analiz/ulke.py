@@ -76,9 +76,42 @@ ULKE_ADLARI = {
     "UA": "Ukrayna",
     "AE": "Birleşik Arap Emirlikleri",
     "BG": "Bulgaristan",
+    "AT": "Avusturya",
+    "ES": "İspanya",
+    "IL": "İsrail",
+    "LU": "Lüksemburg",
 }
 
 
 def ulke_adi_bul(kod):
     # Kod sözlükte varsa Türkçe adı, yoksa kodun kendisi (örn. "BR"); "Bilinmiyor" aynen kalır.
     return ULKE_ADLARI.get(kod, kod)
+
+
+
+
+# Haritadaki noktalar için ülkelerin yaklaşık ortası: (enlem, boylam)
+ULKE_KONUMLARI = {
+    "US": (39, -98), "CA": (56, -106), "TR": (39, 35), "DE": (51, 10),
+    "NL": (52, 5), "IE": (53, -8), "SG": (1, 104), "FR": (46, 2),
+    "RU": (60, 90), "GB": (54, -2), "CZ": (50, 15), "PL": (52, 19),
+    "SE": (62, 15), "DK": (56, 10), "JP": (36, 138), "IT": (43, 12),
+    "RO": (46, 25), "CH": (47, 8), "ZA": (-29, 24), "UA": (49, 32),
+    "AE": (24, 54), "BG": (43, 25), "AT": (47, 14),
+    "ES": (40, -4), "IL": (31, 35), "LU": (50, 6),
+}
+
+
+def ulke_yuzdeleri(ulke_sayilari):
+    # Gelen örnek: {"DE": 3, "US": 5, "FR": 2}
+    # Dönen örnek: [("US", 50), ("DE", 30), ("FR", 20)]
+    toplam = sum(ulke_sayilari.values())  # values() yalnızca sayıları verir, sum() toplar: 10
+
+    # items() ülke ve sayıyı ikili verir: ("US", 5)
+    # sorted() sıralar; lambda u: -u[1] "ikilinin sayısına göre, büyükten küçüğe" demek
+    sirali = sorted(ulke_sayilari.items(), key=lambda u: -u[1])
+
+    sonuc = []  # hazırladığımız satırları bu boş listeye koyacağız
+    for kod, sayi in sirali:  # bütün ülkeleri tek tek geziyoruz
+        sonuc.append((kod, round(100 * sayi / toplam)))  # yüzdeyi hesapla, round() ile yuvarla, listeye ekle
+    return sonuc  # hazır listeyi geri ver

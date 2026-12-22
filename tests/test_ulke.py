@@ -49,3 +49,11 @@ def test_ulke_adi_bul():
     assert ulke_adi_bul("TR") == "Türkiye"
     assert ulke_adi_bul("BR") == "BR"
     assert ulke_adi_bul("Bilinmiyor") == "Bilinmiyor"
+
+
+def test_ulke_yuzdeleri():
+    from cerez_izi.analiz.ulke import ulke_yuzdeleri
+    assert ulke_yuzdeleri({"US": 5, "DE": 5}) == [("US", 50), ("DE", 50)]
+    # Bütün ülkeler kendi adıyla, çoktan aza sıralı gelir
+    assert ulke_yuzdeleri({"FR": 1, "US": 5, "NL": 1, "DE": 3}) == [
+        ("US", 50), ("DE", 30), ("FR", 10), ("NL", 10)]

@@ -1,6 +1,7 @@
 # Çerez İzi - Site Raporu sayfası
 # Görevi: bir tarama JSON dosyasını okuyup sitenin adını ve tarihini göstermek.
 
+import base64
 import json #Json dosyasını okumak
 import pandas as pd         # tablo yapmak için
 import streamlit as st #web arayüzü için
@@ -8,6 +9,7 @@ from pathlib import Path
 import geoip2.database
 import plotly.graph_objects as go
 from cerez_izi.analiz.panel import tum_siteler_ozeti
+from cerez_izi.analiz.ulke import ULKE_DOSYASI, ip_ulkeleri_bul, ulkeleri_say, ulke_adi_bul, ulke_yuzdeleri, ULKE_KONUMLARI
 
 
 import cerez_izi
@@ -18,7 +20,6 @@ from cerez_izi.analiz.puanlama import not_hesapla
 from cerez_izi.analiz.takipci import durum_sirketleri, tracker_radar_oku, sirket_tablosu,durum_takipcileri, logo_dosya_adi
 from cerez_izi.analiz.puanlama import not_hesapla, ozet_yaz
 from cerez_izi.analiz.bilgi_turleri import izin_adlari_bul, sirket_bilgi_sayilari
-from cerez_izi.analiz.ulke import  ULKE_DOSYASI,ip_ulkeleri_bul,ulkeleri_say,ulke_adi_bul
 from cerez_izi.analiz.takipci import taraf_sayilari, istek_gruplari  # istek_gruplari: "Verileriniz kime gidiyor?" halkası için
 
 
@@ -536,39 +537,137 @@ with sekme_sirket:
         st.write("Bu durumda site sizden herhangi bir tarayıcı izni istemedi.")
     else:
         st.write("Site sizden şu izinleri istedi: " + ", ".join(izinler) + ".")
-with sekme_ulke:
-    # Ülkeler: seçilen durumda istekler hangi ülkelerdeki sunuculara gitti?
-    st.subheader("Verileriniz hangi ülkelere gitti?")
-    durum_istekleri = tarama["durumlar"][secilen]["istekler"]
 
-    # Ülke veritabanı dosyası bu bilgisayarda yoksa uyarı verip bölümü atlıyoruz.
-    if not ULKE_DOSYASI.exists():
-        st.write("Ülke veritabanı dosyası bulunamadı (data/listeler klasörüne bakın).")
+
+def ulke_satiri(kod, yuzde, cubuk):
+    # Tek bir ülke satırı hazırlar: bayrak + ülke adı + çubuk + yüzde
+    dosya = Path("assets/bayraklar") / f"{kod.lower()}.png"  # lower() küçük harf yapar: US -> us.png
+
+    # 1) Bayrak
+    if dosya.exists():  # exists() = bu dosya var mı?
+        resim = base64.b64encode(dosya.read_bytes()).decode()  # resmi okur ve yazıya çevirir (HTML içine koyabilmek için)
+        bayrak = f'<img src="data:image/png;base64,{resim}" style="width:30px; height:21px; object-fit:cover; border-radius:4px;">'
+    else:  # bayrağı yoksa ("Bilinmiyor" gibi) dünya simgesi koy
+        bayrak = '<span style="width:30px; text-align:center;">🌐</span>'
+
+    # 2) Çubuk
+    cubuk_html = ""  # başta boş, yani çubuk yok
+    if cubuk:  # cubuk True gelirse çiz (sol kartta True, sağ kartta False vereceğiz)
+        cubuk_html = (
+            '<div style="flex:1; height:9px; border-radius:9px; background:rgba(60,110,220,0.25);">'  # soluk zemin
+            f'<div style="width:{yuzde}%; height:9px; border-radius:9px; '  # parlak kısım, genişliği yüzde kadar
+            'background:linear-gradient(90deg,#22D3F5,#1E90FF); box-shadow:0 0 8px #1E90FF;"></div></div>'  # rengi ve parıltısı
+        )
+
+    # 3) Parçaları birleştir (display:flex = yan yana diz, margin-left:auto = yüzdeyi en sağa it)
+    return (
+        '<div style="display:flex; align-items:center; gap:14px; padding:11px 0; '
+        'border-top:1px solid rgba(31,182,255,0.15);">'
+        f'{bayrak}<span style="width:140px;">{ulke_adi_bul(kod)}</span>{cubuk_html}'
+        f'<b style="margin-left:auto; width:48px; text-align:right;">%{yuzde}</b></div>'
+    )
+
+
+with sekme_ulke:  # buradan sonrası "Ülkeler" sekmesinin içinde görünür
+    durum_istekleri = tarama["durumlar"][secilen]["istekler"]  # sağ üstte seçilen durumun istekleri
+
+    if not ULKE_DOSYASI.exists():  # ülke veritabanı bu bilgisayarda yoksa
+        st.write("Ülke veritabanı dosyası bulunamadı, data/listeler klasörüne bakın.")
+
     else:
-        okuyucu = geoip2.database.Reader(ULKE_DOSYASI)
-        ip_ulke = ip_ulkeleri_bul(durum_istekleri, okuyucu)
-        ulke_sayilari = ulkeleri_say(durum_istekleri, site_alan_adi, ip_ulke)
+        okuyucu = geoip2.database.Reader(ULKE_DOSYASI)  # ülke veritabanını açar
+        ip_ulke = ip_ulkeleri_bul(durum_istekleri, okuyucu)  # her IP'nin ülkesini bulur: {"8.8.8.8": "US"}
+        ulke_sayilari = ulkeleri_say(durum_istekleri, site_alan_adi, ip_ulke)  # ülkeleri sayar: {"US": 5, "DE": 3}
 
-        if not ulke_sayilari:
-            st.write("Bu durumda takipçi sunuculara istek gitmedi (ya da bu durum ölçülemedi).")
+        if not ulke_sayilari:  # sözlük boşsa, yani hiç ülke çıkmadıysa
+            with st.container(border=True, key="kutu_ulke_bos"):  # adı kutu_ ile başlayan her kutu lacivert tasarımı alır
+                st.subheader("Verilerin İletildiği Ülkeler")
+                if tarama["durumlar"][secilen]["basarili"]:  # ölçüm yapıldı ama istek gitmedi
+                    st.write("Bu durumda hiçbir yabancı şirketin sunucusuna istek gitmedi.")
+                else:  # ölçüm yapılamadı
+                    st.write("Bu durum ölçülemedi, bu yüzden isteklerin hangi ülkelere gittiğini bilmiyoruz.")
+
         else:
-            st.write(f"İstekler {len(ulke_sayilari)} farklı ülkedeki sunuculara gitti.")
+            yuzdeler = ulke_yuzdeleri(ulke_sayilari)  # [("US", 50), ("DE", 30), ...]
+            harita_yeri, sag_yer = st.columns([2, 1])  # sayfayı ikiye böler, sol taraf sağın 2 katı geniş
 
-            # Her ülke için bir tablo satırı hazırlıyoruz.
-            ulke_satirlari = []
-            for ulke, sayi in ulke_sayilari.items():
-                ulke_satirlari.append({"Ülke": ulke_adi_bul(ulke), "Kaç adrese bağlandı": sayi})
+            # ---------- SOL KART: harita + çubuklar ----------
+            with harita_yeri.container(border=True, key="kutu_ulke_harita"):
+                st.subheader("Verilerin İletildiği Ülkeler")
 
-            # En çok adrese bağlanılan ülke en üstte olsun.
-            ulke_df = pd.DataFrame(ulke_satirlari).sort_values("Kaç adrese bağlandı", ascending=False)
-            st.dataframe(ulke_df, hide_index=True)
-            st.caption("Ülke, adresin bağlandığı sunucunun bulunduğu yerdir; şirketin merkezi farklı olabilir. IP Geolocation by DB-IP")
+                enlemler = []  # noktaların yukarı-aşağı yeri
+                boylamlar = []  # noktaların sağ-sol yeri
+                yazilar = []  # fareyle noktanın üstüne gelince çıkacak yazılar
+                for kod in ulke_sayilari:  # ülkeleri tek tek geziyoruz
+                    if kod in ULKE_KONUMLARI:  # yerini biliyorsak ("Bilinmiyor" burada elenir)
+                        enlem, boylam = ULKE_KONUMLARI[kod]  # ikiliyi ikiye ayırır: (39, 35) -> 39 ve 35
+                        enlemler.append(enlem)  # append() listenin sonuna ekler
+                        boylamlar.append(boylam)
+                        yazilar.append(f"{ulke_adi_bul(kod)}: {ulke_sayilari[kod]} adres")  # "Almanya: 3 adres"
 
+                harita = go.Figure()  # Figure = boş bir grafik; noktaları içine ekleyeceğiz
 
+                # Işık: aynı yere üst üste saydam daireler koyuyoruz. Her satır: (büyüklük, opaklık, renk)
+                # Hiçbiri tam dolu değil; ortada hepsi üst üste bindiği için orası parlak ama saydam görünüyor.
+                isik_katmanlari = []
+                for buyukluk in [34, 30, 26, 22, 19, 16]:  # dıştaki geniş hale
+                    isik_katmanlari.append((buyukluk, 0.07, "#3FE6FF"))  # 0.07 = çok saydam turkuaz
+                for buyukluk in [13, 11, 9, 7, 6, 5, 4, 3]:  # ortaya doğru küçülen daireler
+                    isik_katmanlari.append((buyukluk, 0.13, "#D6FBFF"))  # 0.13 = saydam, beyaza yakın
 
+                for buyukluk, opaklik, renk in isik_katmanlari:
+                    harita.add_trace(go.Scattergeo(  # add_trace = grafiğe yeni katman ekle, Scattergeo = haritaya nokta koyar
+                        lat=enlemler,  # lat = enlem
+                        lon=boylamlar,  # lon = boylam
+                        text=yazilar,  # noktaların yazıları
+                        hoverinfo="text",  # fareyle gelince yalnızca bizim yazımız çıksın
+                        mode="markers",  # markers = nokta çiz, çizgi çizme
+                        marker={"size": buyukluk, "color": renk, "opacity": opaklik, "line": {"width": 0}},  # line 0 = kenar çizgisi yok
+                        showlegend=False,  # yanda "trace 0" gibi açıklama yazısı çıkmasın
+                    ))
 
+                harita.update_geos(  # haritanın görünüşünü ayarlar
+                    projection_type="natural earth",  # yuvarlak dünyayı düz ekrana çizme şekli
+                    bgcolor="rgba(0,0,0,0)",  # arka plan; sondaki 0 = tamamen saydam
+                    showland=True,  # karaları boya
+                    landcolor="#0A84FF",  # karaların rengi: canlı mavi
+                    showcountries=False,  # ülke sınırlarını çizme
+                    showcoastlines=False,  # kıyı çizgisi olmasın
+                    showlakes=False,  # gölleri ayrıca boyama
+                    showframe=False,  # etrafında çerçeve olmasın
+                    lataxis_range=[-55, 80],  # alttan kes, Antarktika görünmesin
+                )
+                harita.update_layout(  # grafiğin genel ayarları
+                    height=320,  # yükseklik (piksel)
+                    margin={"l": 0, "r": 0, "t": 0, "b": 0},  # sol, sağ, üst, alt boşluk olmasın
+                    paper_bgcolor="rgba(0,0,0,0)",  # grafiğin zemini de saydam
+                    dragmode=False,  # fareyle sürüklenmesin
+                )
+                # Haritayı ekrana koyar; displayModeBar False = üstteki küçük araç çubuğunu gizle
+                st.plotly_chart(harita, width="stretch", config={"displayModeBar": False})
 
+                # Ülke çoksa kart çok uzamasın: 5'ten fazlaysa liste 260 piksellik alanda kaydırılır
+                liste_boyu = 260 if len(yuzdeler) > 5 else "content"  # "content" = içindekiler kadar uzun
+                with st.container(height=liste_boyu, border=False):
+                    for kod, yuzde in yuzdeler:  # her ülke için çubuklu bir satır
+                        st.markdown(ulke_satiri(kod, yuzde, True), unsafe_allow_html=True)  # True = HTML'e izin ver
 
+            # ---------- SAĞ ÜST KART: en çok görülen 3 ülke ----------
+            with sag_yer.container(border=True, key="kutu_ulke_ilk3"):
+                st.subheader("En Çok Görülen Ülkeler")
+                for kod, yuzde in yuzdeler[:3]:  # yalnızca ilk 3 ülke
+                    st.markdown(ulke_satiri(kod, yuzde, False), unsafe_allow_html=True)  # False = çubuksuz
+
+            # ---------- SAĞ ALT KART: toplam kaç ülke? ----------
+            with sag_yer.container(border=True, key="kutu_ulke_bilgi"):
+                ulke_adedi = len(ulke_sayilari)  # kaç farklı ülke var
+                if "Bilinmiyor" in ulke_sayilari:  # "Bilinmiyor" gerçek bir ülke değil, sayma
+                    ulke_adedi = ulke_adedi - 1
+                st.markdown(f":material/info: İstekler **{ulke_adedi} farklı ülkedeki** sunuculara gitti.")  # ** = kalın yazı
+
+            # caption = küçük ve soluk açıklama yazısı
+            st.caption("Yüzdeler, bağlanılan adreslerin ülkelere dağılımıdır. Ülke, sunucunun bulunduğu yerdir; "
+                       "şirketin merkezi farklı olabilir. IP Geolocation by DB-IP")
 
 
 with sekme_cerez:
