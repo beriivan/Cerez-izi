@@ -56,8 +56,34 @@ st.dataframe(
     width="stretch",
 )
 
+
+st.subheader("Duyarlılık analizi: 6 CDN daha eklenince")
+CDN2_CSV = KOK / "data" / "model_sonuclari_cdn2.csv"
+if CDN2_CSV.exists():
+    st.write(
+        "Takipçi olmayan listesine sitenin kendi sunucusu olan 6 adres daha eklendi "
+        "(hurimg.com, sozcucdn.com, milimaj.com, mmst.eu, migrosone.com, mynet.com.tr). "
+        "Takipçi olmayan örnek sayısı 29'dan 35'e çıkınca sonuçlar:"
+    )
+    cdn2 = pd.read_csv(CDN2_CSV).rename(columns={
+        "model": "Model",
+        "precision_takipci": "Kesinlik (takipçi)",
+        "recall_takipci": "Duyarlılık (takipçi)",
+        "f1_takipci": "F1 (takipçi)",
+        "precision_diger": "Kesinlik (diğer)",
+        "recall_diger": "Duyarlılık (diğer)",
+        "f1_diger": "F1 (diğer)",
+        "makro_f1": "Makro F1",
+    })
+    st.dataframe(cdn2, hide_index=True, width="stretch")
+    st.caption(
+        "Eklenen adresler tahmin edilmesi kolay örnekler olduğu için skor yükselmiş olabilir. "
+        "Ana sonuç yukarıdaki ilk tablodur."
+    )
+
 st.subheader("Sınırlamalar")
 st.info(
-    "Model küçük bir etiketli veriyle (121 alan adı, 27'si takipçi değil) eğitildi. "
-    "Sadece 5 basit özellik kullanıldı. Sonuçlar yaklaşıktır, kesin hüküm değildir."
+    "Model küçük bir etiketli veriyle (147 alan adı, 29'u takipçi değil) eğitildi. "
+    "Sadece 5 basit özellik kullanıldı. Lojistik regresyon ile LightGBM arasındaki fark küçüktür. "
+    "Sonuçlar yaklaşıktır, kesin hüküm değildir."
 )
