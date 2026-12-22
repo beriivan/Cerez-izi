@@ -17,7 +17,7 @@ from cerez_izi.analiz.bilgi_turleri import durum_bilgi_sirketleri, BILGI_ADLARI
 from cerez_izi.analiz.puanlama import not_hesapla
 from cerez_izi.analiz.takipci import durum_sirketleri, tracker_radar_oku, sirket_tablosu,durum_takipcileri, logo_dosya_adi
 from cerez_izi.analiz.puanlama import not_hesapla, ozet_yaz
-from cerez_izi.analiz.bilgi_turleri import durum_bilgi_sirketleri,BILGI_ADLARI,izin_adlari_bul
+from cerez_izi.analiz.bilgi_turleri import izin_adlari_bul, sirket_bilgi_sayilari
 from cerez_izi.analiz.ulke import  ULKE_DOSYASI,ip_ulkeleri_bul,ulkeleri_say,ulke_adi_bul
 from cerez_izi.analiz.takipci import taraf_sayilari, istek_gruplari  # istek_gruplari: "Verileriniz kime gidiyor?" halkası için
 
@@ -110,7 +110,8 @@ with durum_yeri.container(border=True, key="kutu_durum"):
     secilen = st.radio(
         "Durum",
         options=["kabul_et", "reddet", "izin_yok"],  # ekranda sıra: Kabul et, Reddet, Hiçbir şey yapmadan
-        index=2,  # açılışta yine "Hiçbir şey yapmadan" seçili olsun
+        # Açılışta "Kabul et" seçili olsun; ölçülemediyse "Hiçbir şey yapmadan" seçilir
+        index=0 if tarama["durumlar"]["kabul_et"]["basarili"] else 2,
         format_func=durum_etiketi,  # ekranda Türkçe adlar (+ ölçülemediyse not)
         label_visibility="collapsed",  # "Durum" başlığını gizle
         key="secilen_durum",
@@ -398,9 +399,15 @@ with sekme_sirket:
     # Listede en çok istek giden şirket en üstte olsun
     sirket_satirlari.sort(key=lambda s: -s["istek_sayisi"])
 
-    # Hiç şirket yoksa (ya da durum ölçülemediyse) kısa bir not yazıyoruz.
+    # Hiç şirket yoksa aynı tasarımda bir kart içinde nedenini yazıyoruz.
     if not sirket_satirlari:
-        st.write("Bu durumda takipçi şirkete istek gitmedi (ya da bu durum ölçülemedi).")
+        with st.container(border=True, key="kutu_sirket_bos"):
+            st.subheader("Tespit Edilen Şirketler")
+            if tarama["durumlar"][secilen]["basarili"]:
+                st.write("Bu durumda hiçbir yabancı şirkete istek gitmedi. "
+                         "Sağ üstten başka bir durum seçip karşılaştırabilirsiniz.")
+            else:
+                st.write("Bu durum ölçülemedi, bu yüzden hangi şirketlere istek gittiğini bilmiyoruz.")
     else:
         # Her grup için kısa, genel bir açıklama (şirkete özel bilgi uydurmuyoruz)
         GRUP_ACIKLAMALARI = {
@@ -480,6 +487,19 @@ with sekme_sirket:
                 sol, sag = st.columns(2)
                 sol.markdown(f"<span style='color:#9CA3AF'>{baslik}</span>", unsafe_allow_html=True)
                 sag.markdown(f"**{deger}**")
+
+            # Bu şirkete hangi bilgi türleri gönderildi? Değerleri değil, yalnızca türleri gösteriyoruz.
+            st.markdown("**Bu Şirkete Gönderilen Bilgiler**")
+            bilgi_sayilari = sirket_bilgi_sayilari(tarama["durumlar"][secilen]["istekler"], site_alan_adi, liste)
+            sirket_bilgileri = bilgi_sayilari.get(secili["sirket"], {})
+            if not sirket_bilgileri:
+                st.caption("Bilinen bir bilgi türü tespit edilmedi. IP adresiniz her istekte kendiliğinden gider.")
+            # BILGI_ADLARI sırasıyla geziyoruz ki satırların yeri şirketten şirkete değişmesin
+            for tur, ad in BILGI_ADLARI.items():
+                if tur in sirket_bilgileri:
+                    sol, sag = st.columns(2)
+                    sol.markdown(f"<span style='color:#9CA3AF'>{ad}</span>", unsafe_allow_html=True)
+                    sag.markdown(f"**{sirket_bilgileri[tur]} istekte** (toplam {secili['istek_sayisi']})")
 
             st.markdown("**En Çok Görülen Alanlar**")
             # Adresler haplar hâlinde (en çok istek giden önce); çok uzun olmasın diye ilk 6

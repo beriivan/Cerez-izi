@@ -47,3 +47,16 @@ def test_izin_adlari_bul():
     # Bilinmeyen izin kendi adıyla kalır, boş liste boş döner.
     assert izin_adlari_bul(["yeni-izin"]) == ["yeni-izin"]
     assert izin_adlari_bul([]) == []
+
+
+def test_sirket_bilgi_sayilari():
+    from cerez_izi.analiz.bilgi_turleri import sirket_bilgi_sayilari
+    liste = {"reklam.com": {"sirket": "Reklam A.Ş.", "kategoriler": ["Advertising"]}}
+    istekler = [
+        {"alan_adi": "reklam.com", "parametreler": {"uid": "1", "dl": "x"}, "govde_parametreleri": {}},
+        {"alan_adi": "reklam.com", "parametreler": {"uid": "1"}, "govde_parametreleri": {}},
+        {"alan_adi": "yok.com", "parametreler": {}, "govde_parametreleri": {}},
+        {"alan_adi": "site.com", "parametreler": {"uid": "1"}, "govde_parametreleri": {}},  # sitenin kendisi
+    ]
+    sonuc = sirket_bilgi_sayilari(istekler, "site.com", liste)
+    assert sonuc == {"Reklam A.Ş.": {"kimlik": 2, "sayfa": 1}, "yok.com": {}}

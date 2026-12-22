@@ -71,6 +71,29 @@ def durum_bilgi_sirketleri(istekler, site_alan_adi, liste):
             sonuc[tur].add(sirket)
 
     return sonuc
+
+def sirket_bilgi_sayilari(istekler, site_alan_adi, liste):
+    # Sonuç: her şirket için hangi bilgi türü kaç istekte gönderildi?
+    # Örnek: {"Google": {"sayfa": 4, "kimlik": 6}}
+    sonuc = {}
+
+    for istek in istekler:
+        alan_adi = istek["alan_adi"]
+        if sitenin_kendisi(alan_adi, site_alan_adi):
+            continue
+
+        # Şirket adını sirket_tablosu ile aynı kuralla buluyoruz ki ekrandaki adla eşleşsin.
+        sirket = takipci_bul(alan_adi, liste)["sirket"]
+        if not sirket or sirket == "Bilinmiyor":
+            sirket = alan_adi
+
+        sayilar = sonuc.setdefault(sirket, {})  # şirket ilk kez görülüyorsa boş sözlük açar
+        for tur in istek_bilgi_turleri(istek):
+            sayilar[tur] = sayilar.get(tur, 0) + 1
+
+    return sonuc
+
+
 # Tarayıcı izinlerinin sade Türkçe adları (ölçümde İngilizce adlarla geliyor).
 IZIN_ADLARI = {
     "geolocation": "Konumunuz",
