@@ -352,40 +352,76 @@ with sekme_genel:
         else:
             for neden in nedenler:
                 st.write("• " + neden)
-    # ---------- "Neye izin verdiniz?" (beyan edilen) ve "Hangi bilgileriniz gönderildi?" (ölçülen) ----------
-    izin_yeri, bilgi_yeri = st.columns([2, 3])
+    # ---------- "Hangi bilgileriniz gönderildi?" (ölçülen) ----------
+    # Açılıp kapanan satır (expander): sonuç başlıkta hep görünür, ayrıntı tıklayınca açılır.
     kabul_et = tarama["durumlar"]["kabul_et"]
+    kabul_bilgi = durum_bilgi_sirketleri(kabul_et["istekler"], site_alan_adi, liste)
+    sutunlar = [("izin_yok", "Hiçbir şeye tıklamadan", izin_yok_bilgi), ("reddet", "\"Reddet\" sonrası", reddet_bilgi),
+                ("kabul_et", "\"Kabul et\" sonrası", kabul_bilgi)]
+    # Yalnızca ölçülen durumlar sütun olur; ölçülemeyenleri altta bir cümleyle söylüyoruz.
+    olculenler = [s for s in sutunlar if tarama["durumlar"][s[0]]["basarili"]]
+    olculemeyenler = [s[1] for s in sutunlar if not tarama["durumlar"][s[0]]["basarili"]]
 
-    with izin_yeri.container(border=True, height="stretch", key="kutu_izin"):
-        st.subheader("Neye izin verdiniz?")
-        izin_yazisi, amaclar, ozellikler = tcf_ozeti(kabul_et)
+    satirlar = []
+    for tur, ad in BILGI_ADLARI.items():
+        sayilar_satiri = [len(bilgiler.get(tur, set())) for durum, baslik, bilgiler in olculenler]
+        if sum(sayilar_satiri) > 0:  # hiçbir şirkete gitmeyen bilgi türünü tabloya koymuyoruz
+            satir = {"Bilgi": ad}
+            for (durum, baslik, bilgiler), sayi in zip(olculenler, sayilar_satiri):
+                satir[baslik] = f"{sayi} şirket"
+            satirlar.append(satir)
+
+    if not olculenler:
+        bilgi_sonucu = "ölçülemedi"
+    elif satirlar:
+        bilgi_sonucu = ", ".join(satir["Bilgi"] for satir in satirlar)  # bulunan bilgi türlerinin adları
+    else:
+        bilgi_sonucu = "bir bulguya rastlanmadı"
+
+    with st.expander(f"Hangi bilgileriniz gönderildi? — :blue[{bilgi_sonucu}]"):
+        if not olculenler:
+            st.write("Bu site ölçülemediği için hangi bilgilerin gönderildiğini bilmiyoruz.")
+        else:
+            if satirlar:
+                st.dataframe(pd.DataFrame(satirlar), hide_index=True)
+            else:
+                st.write("Baktığımız bilgi türlerinden hiçbirine rastlanmadı.")
+            notlar = []  # alttaki açıklamalar tek paragrafta toplanıyor
+            if olculemeyenler:
+                notlar.append("Ölçülemeyen durumlar: " + ", ".join(olculemeyenler) + ".")
+            notlar.append("IP adresiniz (yaklaşık konumunuz) her istekte kendiliğinden gider. Sayılar, adından anlaşılan "
+                          "parametrelere dayanır; gerçek sayı daha yüksek olabilir.")
+            st.caption(" ".join(notlar))
+
+    # ---------- "Neye izin verdiniz?" (beyan edilen) ve tarayıcı izinleri ----------
+    izin_yazisi, amaclar, ozellikler = tcf_ozeti(kabul_et)
+    secilen_durum = tarama["durumlar"][secilen]
+    izinler = izin_adlari_bul(secilen_durum["izin_istekleri"])
+
+    if amaclar or ozellikler:
+        izin_sonucu = f"{len(amaclar)} amaç, {kabul_et['tcf']['sirket_sayisi']} şirket"
+    elif not kabul_et["basarili"]:
+        izin_sonucu = "ölçülemedi"
+    else:
+        izin_sonucu = "izin kaydı bulunamadı"
+    if izinler:  # site konum gibi bir izin istediyse bu da başlıkta görünsün
+        izin_sonucu += " • tarayıcı izni istedi: " + ", ".join(izinler)
+
+    with st.expander(f"Neye izin verdiniz? — :blue[{izin_sonucu}]"):
         st.write(izin_yazisi)
         for amac in amaclar:
             st.markdown(f":blue[:material/check_circle:] {amac}")
         for ozellik in ozellikler:  # özel özellikler daha hassas: turuncu uyarı işareti
             st.markdown(f":orange[:material/error:] {ozellik}")
-        if amaclar:  # beyan edilen ile ölçülenin karşılaştırması
+        if amaclar or ozellikler:  # beyan edilen ile ölçülenin karşılaştırması
             olculen = len(durum_sirketleri(kabul_et["istekler"], site_alan_adi, liste))
             st.caption(f"Bu, sitenin beyan ettiği izindir. Ölçümümüzde \"Kabul et\" sonrası {olculen} şirkete istek gitti.")
-
-    with bilgi_yeri.container(border=True, height="stretch", key="kutu_bilgi"):
-        st.subheader("Hangi bilgileriniz gönderildi?")
-        # Ölçülen her durum için bir sütun: o bilgi türünü kaç şirket aldı?
-        kabul_bilgi = durum_bilgi_sirketleri(kabul_et["istekler"], site_alan_adi, liste)
-        sutunlar = [("izin_yok", "Hiçbir şeye tıklamadan", izin_yok_bilgi), ("reddet", "\"Reddet\" sonrası", reddet_bilgi),
-                    ("kabul_et", "\"Kabul et\" sonrası", kabul_bilgi)]
-        satirlar = []
-        for tur, ad in BILGI_ADLARI.items():
-            satir = {"Bilgi": ad}
-            for durum, baslik, bilgiler in sutunlar:
-                if tarama["durumlar"][durum]["basarili"]:
-                    satir[baslik] = f"{len(bilgiler.get(tur, set()))} şirket"
-                else:
-                    satir[baslik] = "ölçülemedi"
-            satirlar.append(satir)
-        st.dataframe(pd.DataFrame(satirlar), hide_index=True)
-        st.caption("Bunların dışında IP adresiniz (yaklaşık konumunuz) her istekte kendiliğinden gider. "
-                   "Tablo, bilgi türü adından anlaşılan parametreleri sayar; gerçek sayı daha yüksek olabilir.")
+        if izinler:
+            st.write("**Tarayıcı izinleri:** Site sizden şunları istedi: " + ", ".join(izinler) + ".")
+        elif secilen_durum["basarili"]:
+            st.write("**Tarayıcı izinleri:** Seçtiğiniz durumda site konum, bildirim, kamera veya mikrofon izni istemedi.")
+        else:
+            st.write("**Tarayıcı izinleri:** Seçtiğiniz durum ölçülemedi.")
 
 with sekme_sirket:
     # Şirketler: solda aranabilir şirket listesi, sağda seçilen şirketin detay kartı.
@@ -518,18 +554,6 @@ with sekme_sirket:
             </style>""",
             unsafe_allow_html=True,
         )
-
-
-with sekme_sirket:
-    # Tarayıcı izinleri: site konum, bildirim gibi izinler istedi mi?
-    st.subheader("Site sizden hangi izinleri istedi?")
-    izinler = izin_adlari_bul(tarama["durumlar"][secilen]["izin_istekleri"])
-
-    # Hiç izin istenmediyse bunu da söylüyoruz, bu da iyi bir haber.
-    if not izinler:
-        st.write("Bu durumda site sizden herhangi bir tarayıcı izni istemedi.")
-    else:
-        st.write("Site sizden şu izinleri istedi: " + ", ".join(izinler) + ".")
 
 
 def ulke_satiri(kod, yuzde, cubuk):
