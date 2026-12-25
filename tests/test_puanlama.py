@@ -69,3 +69,14 @@ def test_ozet_yaz_reddet_olculemedi():
 def test_ozet_yaz_olculemedi():
     from cerez_izi.analiz.puanlama import ozet_yaz
     assert "ölçülemedi" in ozet_yaz(None, None, set())
+
+
+def test_karsilastirma_yazisi():
+    from cerez_izi.analiz.puanlama import karsilastirma_yazisi
+    assert "ölçülemedi" in karsilastirma_yazisi("—", None, None, None)
+    assert "karşılaştıramıyoruz" in karsilastirma_yazisi("E", 5, None, None)
+    assert "olası bir ihlaldir" in karsilastirma_yazisi("E", 5, 5, 8)
+    assert "Ama" in karsilastirma_yazisi("D", 0, 1, 1)  # başta takip yok, Reddet'ten sonra var
+    assert "azalıyor ama bitmiyor" in karsilastirma_yazisi("E", 5, 2, 8)
+    assert "takipçi görülmüyor" in karsilastirma_yazisi("E", 5, 0, 8)
+    assert "8" in karsilastirma_yazisi("E", 5, 5, 8)

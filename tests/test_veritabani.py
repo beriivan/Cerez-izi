@@ -86,3 +86,35 @@ def test_sonucu_kaydet(tmp_path):
     satirlar = baglanti.execute("SELECT * FROM takipciler").fetchall()
     baglanti.close()
     assert satirlar == [(1, "izin_yok", "reklam.com", "Reklam", "Advertising", None)]
+
+
+def test_bulgulari_bul():
+    from cerez_izi.veri.veritabani import bulgulari_bul
+    assert bulgulari_bul(0, None, set()) == []
+    assert [b[0] for b in bulgulari_bul(3, 2, {"kimlik"})] == ["izinsiz_takip", "ret_sonrasi_takip", "ret_sonrasi_bilgi"]
+
+
+def test_tum_sonuclari_kaydet(tmp_path):
+    from cerez_izi.veri.veritabani import tum_sonuclari_kaydet
+    istek = {"alan_adi": "reklam.com", "parametreler": {"uid": "gizli123"}, "govde_parametreleri": {}}
+    dolu = {"basarili": True, "istekler": [istek] * 12, "izin_istekleri": ["geolocation"],
+            "tcf": {"var": True, "amaclar": [1], "ozel_ozellikler": [], "sirket_sayisi": 5}}
+    bos = {"basarili": False, "istekler": [], "izin_istekleri": [], "tcf": None}
+    for ad in ("ornek.com.tr", "deneme.com"):
+        tarama = {"url": f"https://{ad}", "tarih": "2026-12-22", "durumlar": {"izin_yok": dolu, "reddet": bos, "kabul_et": bos}}
+        (tmp_path / f"{ad}.json").write_text(json.dumps(tarama), encoding="utf-8")
+    (tmp_path / "siteler.csv").write_text("url,kategori\nhttps://www.ornek.com.tr,haber\n", encoding="utf-8")
+    liste = {"reklam.com": {"sirket": "Reklam", "kategoriler": ["Advertising"]}}
+    yol = tmp_path / "deneme.db"
+
+    # İki kere çalıştırınca satırlar iki katına çıkmamalı; listede olmayan site yazılmamalı
+    tum_sonuclari_kaydet(tmp_path, tmp_path / "siteler.csv", yol, liste)
+    assert tum_sonuclari_kaydet(tmp_path, tmp_path / "siteler.csv", yol, liste) == 1
+    baglanti = sqlite3.connect(yol)
+    assert baglanti.execute("SELECT kategori, not_harfi, basarili FROM taramalar").fetchall() == [("haber", "E", 1)]
+    # Parametrenin adı yazılır, değeri ("gizli123") yazılmaz
+    assert baglanti.execute("SELECT sirket, bilgi_turu, anahtar FROM paylasilan_bilgiler").fetchall() == [("Reklam", "kimlik", "uid")]
+    assert baglanti.execute("SELECT tur, numara FROM tcf_izinleri").fetchall() == [("amac", 1)]
+    assert baglanti.execute("SELECT izin FROM tarayici_izinleri").fetchall() == [("Konumunuz",)]
+    assert baglanti.execute("SELECT tur FROM bulgular").fetchall() == [("izinsiz_takip",)]
+    baglanti.close()

@@ -9,27 +9,14 @@ from pathlib import Path
 import geoip2.database
 import plotly.graph_objects as go
 from cerez_izi.analiz.panel import tum_siteler_ozeti, kategorileri_oku, az_istekleri_isaretle, olcum_uyarisi
+from cerez_izi.analiz.cerez import cerez_satirlari, sure_yazisi, cerez_turu_sayilari, CEREZ_TURLERI
 from cerez_izi.analiz.ulke import ULKE_DOSYASI, ip_ulkeleri_bul, ulkeleri_say, ulke_adi_bul, ulke_yuzdeleri, ULKE_KONUMLARI
-
-
-import cerez_izi
-from cerez_izi.analiz.takipci import durum_sirketleri, tracker_radar_oku
+from cerez_izi.analiz.bilgi_turleri import durum_bilgi_sirketleri, BILGI_ADLARI, izin_adlari_bul, sirket_bilgi_sayilari
+from cerez_izi.analiz.puanlama import not_hesapla, ozet_yaz, karsilastirma_yazisi
+from cerez_izi.analiz.takipci import (tracker_radar_oku, sirket_tablosu, durum_sirketleri, durum_takipcileri,
+                                      taraf_sayilari, logo_dosya_adi)
+from cerez_izi.analiz.tcf import tcf_ozeti
 from cerez_izi.olcum.tarayici import alan_adi_bul
-from cerez_izi.analiz.bilgi_turleri import durum_bilgi_sirketleri, BILGI_ADLARI
-from cerez_izi.analiz.puanlama import not_hesapla
-from cerez_izi.analiz.takipci import durum_sirketleri, tracker_radar_oku, sirket_tablosu,durum_takipcileri, logo_dosya_adi
-from cerez_izi.analiz.puanlama import not_hesapla, ozet_yaz
-from cerez_izi.analiz.bilgi_turleri import izin_adlari_bul, sirket_bilgi_sayilari
-from cerez_izi.analiz.takipci import taraf_sayilari, istek_gruplari  # istek_gruplari: "Verileriniz kime gidiyor?" halkası için
-
-
-
-
-
-
-
-
-# data/sonuclar klasöründeki tarama dosyalarını buluyoruz (.json uzantılı olanlar).
 
 
 # Tracker Radar listesini (3.357 dosya) her sayfa yenilemesinde tekrar okumamak için
@@ -96,7 +83,13 @@ with baslik_yeri:
     # (st.page_link yerine düz bağlantı: sunucu yeni açılmışken de hata vermiyor)
     st.markdown('<a href="/" target="_self" style="color:#22D3F5; text-decoration:none;">← Site Raporu</a>',
                 unsafe_allow_html=True)
-    st.title(f"{kisa_ad} – Gizlilik Raporu")
+    # Başlık: site adı beyaz, vurgulu kısım Ana Sayfa'daki mavi. clamp: yazı ekrana göre büyür küçülür
+    st.markdown(
+        f"""<div style="font-size:clamp(2rem, 3.4vw, 3.1rem); font-weight:800; color:white; line-height:1.15;">{kisa_ad}<br>
+        <span style="color:#1fb6ff;">verilerinizi kimlere</span> gönderiyor?</div>
+        <div style="color:#b6c4de; font-size:1.05rem; margin-top:10px;">Çerez seçiminize göre hangi şirketlere ve ülkelere istek gittiğini inceleyin.</div>""",
+        unsafe_allow_html=True,
+    )
     st.caption(f"Analiz Tarihi: {tarih_yazisi}  •  Site: {secilen_dosya.stem}")
 
 durum_adlari = {
@@ -199,14 +192,12 @@ for sutun, (ikon, baslik, deger) in zip(st.columns(4), kartlar):
 
 # Sekmelerin görünümü (yuvarlak, seçili olan turkuaz) app.py'deki stilde.
 # Sayfayı dört sekmeye bölüyoruz; içlerini sırayla dolduracağız.
-sekme_genel, sekme_sirket, sekme_ulke, sekme_cerez,sekme_karsi = st.tabs(["Genel Bakış", "Şirketler", "Ülkeler", "Çerezler","Karşılaştırma"])
+# key'in sonundaki sayı değişince sekmeler baştan kurulur ve ilk sekme (Genel Bakış) açılır.
+# Karşılaştırma'daki "Detayları Gör" düğmesi bu sayıyı artırarak Genel Bakış'a dönüyor.
+sekme_genel, sekme_sirket, sekme_ulke, sekme_cerez, sekme_karsi = st.tabs(
+    ["Genel Bakış", "Şirketler", "Ülkeler", "Çerezler", "Karşılaştırma"],
+    key=f"sekmeler_{st.session_state.get('sekme_no', 0)}")
 
-
-with sekme_karsi:
-    kart1, kart2, kart3 = st.columns(3)
-    kart1.metric("Hiçbir şeye tıklamadan", sayi_yazisi(sayilar["izin_yok"]))
-    kart2.metric("\"Reddet\" dedikten sonra", sayi_yazisi(sayilar["reddet"]))
-    kart3.metric("\"Kabul et\" dedikten sonra", sayi_yazisi(sayilar["kabul_et"]))
 
 with sekme_genel:
                     # Her durum için birinci ve üçüncü taraf istek sayılarını topluyoruz.
@@ -267,7 +258,7 @@ with sekme_genel:
                     with grafik_sol.container(border=True,height="stretch",key="kutu_senaryo"):
                         st.subheader("Senaryolara Göre Veri Aktarımı")
                         st.plotly_chart(grafik,config={"displayModeBar":False})
-                        st.caption("İstek sayıları.Ölçülemeyen durumda sütun görünemez.")
+                        st.caption("İstek sayıları. Ölçülemeyen durumda sütun görünmez.")
 
                     # Bu kutuya özel görünüm: beyaz çerçeve + halkaya mavi neon parlama
                     st.markdown(
@@ -284,9 +275,8 @@ with sekme_genel:
                         dagilim, toplam = not_dagilimi_yukle()  # taranan tüm sitelerin notları: {"A": 25, ..., "E": 68}
                         harfler = ["A", "B", "C", "D", "E"]
 
-                        # Görseldeki gibi: halka maviden laciverte tonlarda, noktalar renkli
-                        halka_renkleri = ["#00D2FF", "#008CFF", "#0066FF", "#0047CC", "#003399"]
-                        nokta_renkleri = ["#00D2FF", "#4F5BFF", "#00E5C3", "#F59E0B", "#D946EF"]
+                        # Halka dilimi ile listedeki nokta aynı renkte olmalı, yoksa hangi dilim hangi not anlaşılmaz
+                        not_renkleri = ["#00D2FF", "#4F5BFF", "#00E5C3", "#F59E0B", "#D946EF"]
 
                         if toplam == 0:
                             st.info("Henüz not verilmiş site yok.")
@@ -300,9 +290,9 @@ with sekme_genel:
                                 hole=0.72,  # ince halka
                                 sort=False,
                                 direction="clockwise",
-                                rotation=90,  # saat 12'den başla
+                                rotation=0,  # saat 12'den başla
                                 textinfo="none",
-                                marker=dict(colors=halka_renkleri, line=dict(color="#021233", width=2)),
+                                marker=dict(colors=not_renkleri, line=dict(color="#021233", width=2)),
                                 hovertemplate="<b>%{label} notu</b><br>%{value} site<extra></extra>",
                             ))
 
@@ -326,7 +316,7 @@ with sekme_genel:
                             halka_yeri.plotly_chart(halka, config={"displayModeBar": False}, width="stretch")
 
                             # Sağdaki liste: parlayan renkli nokta + "A (%27)"
-                            for h, renk, yuzde in zip(harfler, nokta_renkleri, yuzdeler):
+                            for h, renk, yuzde in zip(harfler, not_renkleri, yuzdeler):
                                 lejant_yeri.markdown(
                                     f"""
                                     <div style="display:flex; align-items:center; gap:10px; margin:10px 0; color:#E2E8F0; font-size:15px;">
@@ -351,8 +341,7 @@ with sekme_genel:
     # "Reddet" ölçülebildiyse ve hâlâ istek gidiyorsa ana bulguyu kırmızı kutuda gösteriyoruz.
     if sayilar["reddet"] is not None and sayilar["reddet"] > 0:
         st.error(
-            f"\"Reddet\" dediniz ama {sayilar['reddet']} takipçi şirkete istek gönderilmeye devam edildi. "
-
+            f"\"Reddet\" dediniz ama {sayilar['reddet']} takipçi şirkete istek gönderilmeye devam edildi."
         )
     # Notun nedenlerini açılır bölümde gösteriyoruz.
     with st.expander("Bu not neden verildi?"):
@@ -363,36 +352,40 @@ with sekme_genel:
         else:
             for neden in nedenler:
                 st.write("• " + neden)
-    # "Hangi bilgileriniz gönderildi?" tablosu: her bilgi türünü kaç şirket aldı?
-    st.subheader("Hangi bilgileriniz gönderildi?")
+    # ---------- "Neye izin verdiniz?" (beyan edilen) ve "Hangi bilgileriniz gönderildi?" (ölçülen) ----------
+    izin_yeri, bilgi_yeri = st.columns([2, 3])
+    kabul_et = tarama["durumlar"]["kabul_et"]
 
-    satirlar =[]
-    for tur ,ad in BILGI_ADLARI.items():
-        satir={
-            "Bilgi":ad,
-            "Hiçbir şeye tıklamadan": f"{len(izin_yok_bilgi.get(tur, set()))} şirket" if harf != "—" else "ölçülemedi",
-        }
-        if reddet["basarili"]:
-            satir["\"Reddet\" sonrası"] = f"{len(reddet_bilgi.get(tur, set()))} şirket"
-        satirlar.append(satir)
+    with izin_yeri.container(border=True, height="stretch", key="kutu_izin"):
+        st.subheader("Neye izin verdiniz?")
+        izin_yazisi, amaclar, ozellikler = tcf_ozeti(kabul_et)
+        st.write(izin_yazisi)
+        for amac in amaclar:
+            st.markdown(f":blue[:material/check_circle:] {amac}")
+        for ozellik in ozellikler:  # özel özellikler daha hassas: turuncu uyarı işareti
+            st.markdown(f":orange[:material/error:] {ozellik}")
+        if amaclar:  # beyan edilen ile ölçülenin karşılaştırması
+            olculen = len(durum_sirketleri(kabul_et["istekler"], site_alan_adi, liste))
+            st.caption(f"Bu, sitenin beyan ettiği izindir. Ölçümümüzde \"Kabul et\" sonrası {olculen} şirkete istek gitti.")
 
-    st.dataframe(pd.DataFrame(satirlar), hide_index=True)
-
-with sekme_karsi:
-    # Üç durumdaki takipçi şirket sayısı: grafikte yan yana göstereceğiz.
-    grafik_verisi = pd.DataFrame({
-        "Durum": ["Hiçbir şeye tıklamadan", "Reddet", "Kabul et"],
-        "Takipçi şirket": [
-            sayilar["izin_yok"] or 0,
-            sayilar["reddet"] or 0,
-            sayilar["kabul_et"] or 0,
-        ],
-    })
-    st.subheader("Seçimine göre veri aktarımı")
-    st.bar_chart(grafik_verisi, x="Durum", y="Takipçi şirket")
-
-
-
+    with bilgi_yeri.container(border=True, height="stretch", key="kutu_bilgi"):
+        st.subheader("Hangi bilgileriniz gönderildi?")
+        # Ölçülen her durum için bir sütun: o bilgi türünü kaç şirket aldı?
+        kabul_bilgi = durum_bilgi_sirketleri(kabul_et["istekler"], site_alan_adi, liste)
+        sutunlar = [("izin_yok", "Hiçbir şeye tıklamadan", izin_yok_bilgi), ("reddet", "\"Reddet\" sonrası", reddet_bilgi),
+                    ("kabul_et", "\"Kabul et\" sonrası", kabul_bilgi)]
+        satirlar = []
+        for tur, ad in BILGI_ADLARI.items():
+            satir = {"Bilgi": ad}
+            for durum, baslik, bilgiler in sutunlar:
+                if tarama["durumlar"][durum]["basarili"]:
+                    satir[baslik] = f"{len(bilgiler.get(tur, set()))} şirket"
+                else:
+                    satir[baslik] = "ölçülemedi"
+            satirlar.append(satir)
+        st.dataframe(pd.DataFrame(satirlar), hide_index=True)
+        st.caption("Bunların dışında IP adresiniz (yaklaşık konumunuz) her istekte kendiliğinden gider. "
+                   "Tablo, bilgi türü adından anlaşılan parametreleri sayar; gerçek sayı daha yüksek olabilir.")
 
 with sekme_sirket:
     # Şirketler: solda aranabilir şirket listesi, sağda seçilen şirketin detay kartı.
@@ -405,7 +398,7 @@ with sekme_sirket:
         with st.container(border=True, key="kutu_sirket_bos"):
             st.subheader("Tespit Edilen Şirketler")
             if tarama["durumlar"][secilen]["basarili"]:
-                st.write("Bu durumda hiçbir yabancı şirkete istek gitmedi. "
+                st.write("Bu durumda başka hiçbir şirkete istek gitmedi. "
                          "Sağ üstten başka bir durum seçip karşılaştırabilirsiniz.")
             else:
                 st.write("Bu durum ölçülemedi, bu yüzden hangi şirketlere istek gittiğini bilmiyoruz.")
@@ -583,7 +576,7 @@ with sekme_ulke:  # buradan sonrası "Ülkeler" sekmesinin içinde görünür
             with st.container(border=True, key="kutu_ulke_bos"):  # adı kutu_ ile başlayan her kutu lacivert tasarımı alır
                 st.subheader("Verilerin İletildiği Ülkeler")
                 if tarama["durumlar"][secilen]["basarili"]:  # ölçüm yapıldı ama istek gitmedi
-                    st.write("Bu durumda hiçbir yabancı şirketin sunucusuna istek gitmedi.")
+                    st.write("Bu durumda başka hiçbir şirketin sunucusuna istek gitmedi.")
                 else:  # ölçüm yapılamadı
                     st.write("Bu durum ölçülemedi, bu yüzden isteklerin hangi ülkelere gittiğini bilmiyoruz.")
 
@@ -670,35 +663,138 @@ with sekme_ulke:  # buradan sonrası "Ülkeler" sekmesinin içinde görünür
                        "şirketin merkezi farklı olabilir. IP Geolocation by DB-IP")
 
 
+def ikonlu_baslik(ikon, baslik, donus=0):
+    # Kart başlığı: solda neon ikon, sağda yazı. donus: ikonun rengini çevirir (0 mavi, -50 yeşil)
+    resim = base64.b64encode(Path(f"assets/neon-icons/{ikon}").read_bytes()).decode()  # resmi yazıya çevir
+    st.markdown(
+        f"""<div style="display:flex; align-items:center; gap:10px; margin-bottom:6px;">
+        <img src="data:image/png;base64,{resim}" style="width:36px; height:36px; object-fit:contain; filter:hue-rotate({donus}deg);">
+        <span style="font-size:1.2rem; font-weight:700; color:white;">{baslik}</span></div>""",
+        unsafe_allow_html=True,
+    )
+
+
+def noktali_satir(renk, yazi):
+    # Renkli parlayan nokta + yanında yazı
+    st.markdown(
+        f"""<div style="display:flex; gap:10px; color:#E2E8F0; margin-bottom:4px;">
+        <span style="flex:none; width:12px; height:12px; margin-top:6px; border-radius:50%; background:{renk}; box-shadow:0 0 8px {renk};"></span>
+        <span style="flex:1;">{yazi}</span></div>""",
+        unsafe_allow_html=True,
+    )
+
+
 with sekme_cerez:
-    # 4) Çerezler: önce sade bir özet cümlesi, sonra sade başlıklı tablo.
-    cerezler = tarama["durumlar"][secilen]["cerezler"]
-    st.subheader("Çerezler")
+    YESIL, MAVI = "#22E3B0", "#2F8BFF"  # yeşil: sitenin kendisi, mavi: başka şirketler
 
-    # Hiç çerez yoksa (ya da bu durum ölçülemediyse) kısa bir not yazıp tabloyu atlıyoruz.
-    if not cerezler:
-        st.write("Bu durumda tarayıcınıza çerez yazılmadı (ya da bu durum ölçülemedi).")
-    else:
-        tablo = pd.DataFrame(cerezler)
+    # Seçilen durumun çerezleri; başka şirketlere ait olanlar üstte
+    cerez_listesi = cerez_satirlari(secilen_veri["cerezler"], site_alan_adi, liste)
+    toplam_cerez = len(cerez_listesi)
+    ucuncu_adet = len([c for c in cerez_listesi if c["ucuncu_taraf"]])  # başka şirketlerin çerezleri
+    birinci_adet = toplam_cerez - ucuncu_adet
 
-        # Başka şirketlere ait (üçüncü taraf) çerezleri sayıyoruz.
-        baska_sayisi = int(tablo["ucuncu_taraf"].sum())
-        st.write(f"{len(tablo)} çerezin {baska_sayisi} tanesi ziyaret ettiğiniz siteye değil, başka şirketlere ait.")
+    # ---------- BAŞLIK: çerez ikonu + özet cümlesi ----------
+    ikon_yeri, yazi_yeri = st.columns([1, 9], vertical_alignment="center")
+    ikon_yeri.image("assets/ikonlar/kart_cerez.png", width="stretch")
+    with yazi_yeri:
+        st.subheader("Çerezler")
+        if not secilen_veri["basarili"]:
+            st.write("Bu durum ölçülemediği için çerezleri gösteremiyoruz.")
+        elif toplam_cerez == 0:
+            st.write("Bu durumda tarayıcınıza hiç çerez yazılmadı.")
+        else:
+            st.write(f"Bu sitede toplam **{toplam_cerez} çerez** tespit edildi. "
+                     f"Bunların **{ucuncu_adet} tanesi** başka şirketlere ait.")
 
-        # Başka şirketlere ait çerezler tablonun en üstünde görünsün.
-        tablo = tablo.sort_values("ucuncu_taraf", ascending=False)
+    if toplam_cerez > 0:
+        ucuncu_yuzde = round(ucuncu_adet / toplam_cerez * 100)
+        birinci_yuzde = 100 - ucuncu_yuzde  # ikisinin toplamı hep 100 olsun
 
-        # True/False yerine Evet/Hayır yazıyoruz.
-        tablo["ucuncu_taraf"] = tablo["ucuncu_taraf"].map({True: "Evet", False: "Hayır"})
+        dagilim_yeri, nedir_yeri, anlam_yeri = st.columns([1.2, 1, 1])
 
-        # Sütun adlarını sade Türkçeye çeviriyoruz.
-        tablo = tablo.rename(columns={
-            "ad": "Çerez adı",
-            "alan_adi": "Kimin çerezi",
-            "ucuncu_taraf": "Başka bir şirket mi?",
-            "sure_gun": "Kaç gün kalır",
-        })
-        st.dataframe(tablo, hide_index=True)
+        # ---------- 1. KART: çerezlerin dağılımı ----------
+        with dagilim_yeri.container(border=True, height="stretch", key="kutu_cerez_dagilim"):
+            ikonlu_baslik("Set2/pie-chart.png", "Çerezlerin Dağılımı")
+            cerez_halka = go.Figure(go.Pie(
+                labels=["Birinci taraf", "Üçüncü taraf"], values=[birinci_adet, ucuncu_adet],
+                hole=0.7, sort=False, direction="clockwise", textinfo="none",
+                marker=dict(colors=[YESIL, MAVI], line=dict(color="#0a1330", width=2)),
+                hovertemplate="<b>%{label}</b><br>%{value} çerez<extra></extra>",  # fareyle üstüne gelince
+            ))
+            cerez_halka.update_layout(
+                height=190, showlegend=False, paper_bgcolor="rgba(0,0,0,0)", margin=dict(l=0, r=0, t=5, b=5),
+                annotations=[  # halkanın ortasındaki yazılar
+                    dict(text=f"<b>{toplam_cerez}</b>", x=0.5, y=0.6, showarrow=False, font=dict(size=30, color="white")),
+                    dict(text="çerez", x=0.5, y=0.36, showarrow=False, font=dict(size=13, color="#94a3b8")),
+                ],
+            )
+            st.plotly_chart(cerez_halka, config={"displayModeBar": False}, width="stretch", key="cerez_halka")
+            noktali_satir(YESIL, f"Birinci taraf <b style='float:right'>%{birinci_yuzde} ({birinci_adet})</b>")
+            noktali_satir(MAVI, f"Üçüncü taraf <b style='float:right'>%{ucuncu_yuzde} ({ucuncu_adet})</b>")
+
+        # ---------- 2. KART: çerez nedir? ----------
+        with nedir_yeri.container(border=True, height="stretch", key="kutu_cerez_nedir"):
+            ikonlu_baslik("Set2/lightbulb.png", "Çerez Nedir?")
+            st.write("Sitelerin sizi hatırlamak için tarayıcınıza kaydettiği küçük veri dosyalarıdır.")
+            st.markdown(":green[:material/check_circle:] Oturumunuzu açık tutar  \n"  # satır sonundaki iki boşluk = alt satıra geç
+                        ":green[:material/check_circle:] Tercihlerinizi hatırlar")
+            st.divider()
+            st.markdown(":orange[:material/error:] Bazıları ise reklam şirketlerinin sizi siteden siteye tanımasını sağlar.")
+
+        # ---------- 3. KART: ne anlama geliyor? ----------
+        with anlam_yeri.container(border=True, height="stretch", key="kutu_cerez_anlam"):
+            ikonlu_baslik("Set2/shield-check.png", "Ne Anlama Geliyor?", donus=-50)
+            noktali_satir(YESIL, f"<b>Birinci taraf (%{birinci_yuzde})</b><br>Ziyaret ettiğiniz sitenin adına kaydedilir.")
+            noktali_satir(MAVI, f"<b>Üçüncü taraf (%{ucuncu_yuzde})</b><br>Başka şirketlere aittir, çoğu zaman reklam ve izleme içindir.")
+            st.divider()
+            st.markdown(":blue[:material/info:] Çerezleri tarayıcınızın ayarlarından silebilir veya engelleyebilirsiniz.")
+
+        # ---------- ÇEREZ LİSTESİ ----------
+        # Arama ve sıralama kutularına ince mavi kenar
+        st.html("""<style>
+        .st-key-kutu_cerez_liste [data-testid="stTextInputRootElement"], .st-key-kutu_cerez_liste .react-aria-ComboBox > [role="group"]
+        { border:1px solid rgba(31,182,255,0.35); border-radius:10px; }
+        </style>""")
+        with st.container(border=True, key="kutu_cerez_liste"):
+            ikonlu_baslik("Set2/clipboard-checklist.png", "Çerez Listesi")
+            arama_yeri, taraf_yeri, sira_yeri = st.columns([2, 2, 1.6], vertical_alignment="center")
+            cerez_aranan = arama_yeri.text_input("Çerez ara", placeholder="Çerez veya alan adı ara...",
+                                                 icon=":material/search:", label_visibility="collapsed")
+            taraf = taraf_yeri.segmented_control("Tür", ["Tümü", "1. Taraf", "3. Taraf"],
+                                                 default="Tümü", required=True, label_visibility="collapsed")
+            siralama = sira_yeri.selectbox("Sıralama", ["Şirkete göre", "Uzun süreli önce", "Kısa süreli önce"],
+                                           label_visibility="collapsed")
+
+            # Arama ve tür seçimine uyan çerezler kalsın
+            gosterilen = []
+            for c in cerez_listesi:
+                if cerez_aranan.strip().lower() not in (c["ad"] + " " + c["alan_adi"]).lower():
+                    continue  # aranan yazı geçmiyor, sıradakine geç
+                if taraf == "1. Taraf" and c["ucuncu_taraf"]:
+                    continue
+                if taraf == "3. Taraf" and not c["ucuncu_taraf"]:
+                    continue
+                gosterilen.append(c)
+            if siralama != "Şirkete göre":  # reverse=True: büyükten küçüğe
+                gosterilen.sort(key=lambda c: c["sure_gun"], reverse=(siralama == "Uzun süreli önce"))
+
+            if not gosterilen:
+                st.info("Bu aramaya uyan çerez bulunamadı.")
+            else:
+                st.dataframe(
+                    pd.DataFrame([{
+                        "Çerez Adı": c["ad"],
+                        "Alan Adı": c["alan_adi"],
+                        "Tür": ["3. Taraf" if c["ucuncu_taraf"] else "1. Taraf"],  # liste: renkli rozet olsun diye
+                        "Saklama Süresi": sure_yazisi(c["sure_gun"]),
+                        "Ne İşe Yarar?": c["amac"],
+                    } for c in gosterilen]),
+                    hide_index=True, height=min(320, 38 + 35 * len(gosterilen)),  # az satır varsa tablo kısa olsun
+                    column_config={"Tür": st.column_config.MultiselectColumn(
+                        "Tür", options=["1. Taraf", "3. Taraf"], color=["#10B981", "#7C3AED"])},
+                )
+            st.caption("\"Ne İşe Yarar?\" sütunu çerezin yaygın adına veya ait olduğu şirketin işine bakılarak yazılır. "
+                       "Birinci taraf görünen bazı çerezleri de Google gibi şirketler kullanır.")
 
     # 5) İstek tablosu teknik, sıradan kullanıcı için değil: açılır bölümün içine koyuyoruz.
     with st.expander("Teknik ayrıntılar: sitenin yaptığı bütün istekler"):
@@ -706,5 +802,113 @@ with sekme_cerez:
         st.dataframe(istekler)
 
 
+def genel_bakisa_don():
+    # Düğmeye basılınca çalışır: sekme sayısını 1 artırır, sekmeler Genel Bakış'tan başlar
+    st.session_state["sekme_no"] = st.session_state.get("sekme_no", 0) + 1
 
 
+def durum_karti(ikon, donus, renk, baslik, durum):
+    # Üstteki üç karttan birinin HTML'ini hazırlar: ikon, şirket sayısı ve sağda yüzde halkası
+    resim = base64.b64encode(Path(f"assets/neon-icons/{ikon}").read_bytes()).decode()
+    veri = tarama["durumlar"][durum]
+    if veri["basarili"]:
+        birinci, ucuncu = taraf_sayilari(veri["istekler"], site_alan_adi)  # sitenin kendine / başkalarına giden istekler
+        yuzde = round(ucuncu / (birinci + ucuncu) * 100) if birinci + ucuncu else 0
+        halka_yazisi = f"%{yuzde}"
+        aciklama = f"{birinci + ucuncu} isteğin {ucuncu} tanesi başka şirketlere gitti."
+    else:
+        yuzde, halka_yazisi, aciklama = 0, "-", "Bu durum ölçülemedi, karşılaştırmaya katılmıyor."
+    return f"""<div class="durum-kart" style="border-color:{renk}88; background:linear-gradient(35deg, {renk}33, rgba(17,28,61,0.85) 50%);">
+<img src="data:image/png;base64,{resim}" style="filter:hue-rotate({donus}deg);">
+<div style="flex:1;"><div class="durum-baslik">{baslik}</div><div class="durum-sayi">{sayi_yazisi(sayilar[durum])}</div><div class="durum-aciklama">{aciklama}</div></div>
+<div class="durum-halka" style="background:conic-gradient({renk} {yuzde}%, rgba(148,163,184,0.25) 0);"><span>{halka_yazisi}</span></div></div>"""
+
+
+with sekme_karsi:
+    # Her durumun kendi rengi var; kartlarda ve grafikte aynı renkler kullanılıyor
+    DURUM_RENKLERI = {"izin_yok": "#1FB6FF", "reddet": "#A855F7", "kabul_et": "#22E3B0"}
+
+    # ---------- ÜSTTEKİ ÜÇ KART ----------
+    st.markdown(
+        """<style>
+        .durum-kartlar { display:grid; grid-template-columns:repeat(auto-fit, minmax(290px, 1fr)); gap:16px; }  /* yer darsa alta geçer */
+        .durum-kart { display:flex; align-items:center; gap:14px; padding:16px; border:1px solid; border-radius:16px; }
+        .durum-kart img { width:48px; height:48px; object-fit:contain; }
+        .durum-baslik { color:#e8eefc; font-weight:600; }
+        .durum-sayi { color:white; font-size:1.7rem; font-weight:800; line-height:1.3; }
+        .durum-aciklama { color:#94a3b8; font-size:0.8rem; }
+        .durum-halka { flex:none; width:76px; height:76px; border-radius:50%; display:flex; align-items:center; justify-content:center; }
+        .durum-halka span { width:58px; height:58px; border-radius:50%; background:#101a3a; color:white; font-weight:700; display:flex; align-items:center; justify-content:center; }  /* ortadaki koyu daire */
+        </style><div class="durum-kartlar">"""
+        + durum_karti("Set2/user-target.png", 0, DURUM_RENKLERI["izin_yok"], "Hiçbir şeye tıklamadan", "izin_yok")
+        + durum_karti("Set1/close.png", 65, DURUM_RENKLERI["reddet"], "\"Reddet\" dedikten sonra", "reddet")
+        + durum_karti("Set1/check.png", -50, DURUM_RENKLERI["kabul_et"], "\"Kabul et\" dedikten sonra", "kabul_et")
+        + "</div>",
+        unsafe_allow_html=True,
+    )
+    st.caption("Büyük sayı: takipçi şirket sayısı. Halka: isteklerin yüzde kaçının başka şirketlere gittiği.")
+
+    aktarim_yeri, tur_yeri = st.columns([2, 3])
+
+    # ---------- SOL KART: seçilen durumda istekler kime gitti? ----------
+    with aktarim_yeri.container(border=True, height="stretch", key="kutu_karsi_aktarim"):
+        ikonlu_baslik("Set2/pie-chart.png", "Seçimine göre veri aktarımı")
+        birinci, ucuncu = taraf_sayilari(secilen_veri["istekler"], site_alan_adi)
+        toplam_istek = birinci + ucuncu
+        if not secilen_veri["basarili"] or toplam_istek == 0:
+            st.info(f"\"{durum_adlari[secilen]}\" durumu ölçülemedi. Yukarıdan başka bir durum seçin.")
+        else:
+            ucuncu_yuzde = round(ucuncu / toplam_istek * 100)
+            aktarim_halka = go.Figure(go.Pie(
+                labels=["Sitenin kendisi", "Başka şirketler"], values=[birinci, ucuncu],
+                hole=0.7, sort=False, direction="clockwise", textinfo="none",
+                marker=dict(colors=["#22E3B0", "#2F8BFF"], line=dict(color="#0a1330", width=2)),
+                hovertemplate="<b>%{label}</b><br>%{value} istek<extra></extra>",
+            ))
+            aktarim_halka.update_layout(
+                height=190, showlegend=False, paper_bgcolor="rgba(0,0,0,0)", margin=dict(l=0, r=0, t=5, b=5),
+                annotations=[
+                    dict(text=f"<b>{toplam_istek}</b>", x=0.5, y=0.6, showarrow=False, font=dict(size=28, color="white")),
+                    dict(text="istek", x=0.5, y=0.36, showarrow=False, font=dict(size=13, color="#94a3b8")),
+                ],
+            )
+            st.plotly_chart(aktarim_halka, config={"displayModeBar": False}, width="stretch", key="aktarim_halka")
+            noktali_satir("#22E3B0", f"Sitenin kendisi <b style='float:right'>%{100 - ucuncu_yuzde} ({birinci})</b>")
+            noktali_satir("#2F8BFF", f"Başka şirketler <b style='float:right'>%{ucuncu_yuzde} ({ucuncu})</b>")
+            st.caption(f"Gösterilen durum: **{durum_adlari[secilen]}**. Sayfanın üstünden değiştirebilirsiniz.")
+
+    # ---------- SAĞ KART: çerez türleri, üç durum yan yana ----------
+    with tur_yeri.container(border=True, height="stretch", key="kutu_karsi_tur"):
+        ikonlu_baslik("Set2/bar-chart.png", "Hangi tür çerezler daha yaygın?")
+        tur_grafik = go.Figure()
+        for durum, renk in DURUM_RENKLERI.items():
+            veri = tarama["durumlar"][durum]
+            if not veri["basarili"]:  # ölçülemeyen durumun çubuğu çizilmez
+                continue
+            tur_sayilari = cerez_turu_sayilari(veri["cerezler"], site_alan_adi, liste)
+            tur_grafik.add_trace(go.Bar(
+                name=durum_adlari[durum], x=CEREZ_TURLERI, y=[tur_sayilari[t] for t in CEREZ_TURLERI],
+                marker_color=renk, text=[tur_sayilari[t] for t in CEREZ_TURLERI], textposition="outside",
+                textfont=dict(color="white", size=13), cliponaxis=False,
+                hovertemplate="<b>%{x}</b><br>%{y} çerez<extra></extra>",
+            ))
+        tur_grafik.update_layout(
+            barmode="group", height=300, barcornerradius=6, bargap=0.35, showlegend=True,
+            paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", font=dict(color="white"),
+            margin=dict(l=10, r=10, t=45, b=10), legend=dict(orientation="h", x=1, xanchor="right", y=1.2),
+            xaxis=dict(tickfont=dict(size=13)),
+            yaxis=dict(gridcolor="rgba(148,163,184,0.15)", color="#94a3b8", nticks=6, rangemode="tozero"),
+        )
+        if tur_grafik.data:  # en az bir durum ölçüldüyse
+            st.plotly_chart(tur_grafik, config={"displayModeBar": False}, width="stretch", key="tur_grafik")
+        else:
+            st.info("Bu site ölçülemediği için çerez türleri gösterilemiyor.")
+
+    # ---------- ALT KART: genel değerlendirme ----------
+    with st.container(border=True, key="kutu_karsi_ozet"):
+        yazi_yeri, dugme_yeri = st.columns([5, 1.2], vertical_alignment="center")
+        with yazi_yeri:
+            ikonlu_baslik("Set2/lightbulb.png", "Genel Değerlendirme")
+            st.write(karsilastirma_yazisi(harf, sayilar["izin_yok"], sayilar["reddet"], sayilar["kabul_et"]))
+        dugme_yeri.button("Detayları Gör", icon=":material/arrow_forward:", icon_position="right",
+                          on_click=genel_bakisa_don, width="stretch")

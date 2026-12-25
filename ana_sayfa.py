@@ -22,9 +22,9 @@ st.html("""
     border-radius: 999px;                         /* köşeleri tamamen yuvarla: hap şekli */
     padding: 2px 6px 2px 22px;                    /* içten boşluk (üst sağ alt sol) */
     box-shadow: 0 0 22px rgba(31,182,255,0.25);   /* etrafında hafif mavi parlama */
-    /* Başlığın yanındaki otomatik zincir (bağlantı) ikonunu gizle */
-[data-testid="stHeaderActionElements"] { display: none; }
 }
+/* Başlığın yanındaki otomatik zincir (bağlantı) ikonunu gizle */
+[data-testid="stHeaderActionElements"] { display: none; }
 /* Yazı kutusunun kendi gri çerçevesini gizle: hap kutusunun içinde görünmez olsun */
 .st-key-arama [data-testid="stTextInput"] div {
     background: transparent !important; border: none !important; box-shadow: none !important;
@@ -122,9 +122,9 @@ yer = st.empty()
 # Her kart: (ikon dosyası, başlık, açıklama). Yazılar resimde değil, gerçek yazı: her ekranda keskin.
 kartlar = [
     ("magnifier-cookie", "Site Analizi", "Çerez ve izleri inceleyin"),
-    ("chart-growth", "Karşılaştırma", "Siteleri ve sonuçları karşılaştırın"),
-    ("globe-pins-large", "Ülke Dağılımı", "Verilerin hangi ülkelerde paylaşıldığını görün"),
-    ("robot-ai", "Yapay Zekâ", "Akıllı analizlerle daha fazlasını keşfedin"),
+    ("chart-growth", "Karşılaştırma", "Kabul ve ret sonuçlarını karşılaştırın"),
+    ("globe-pins-large", "Ülke Dağılımı", "Verilerin hangi ülkelere gittiğini görün"),
+    ("robot-ai", "Yapay Zekâ", "Bilinmeyen takipçilerin tahminini görün"),
 ]
 
 for sutun, (dosya, baslik, aciklama) in zip(st.columns(4), kartlar):  # her sütuna bir kart; grup 3 değişkene açılıyor
@@ -140,10 +140,10 @@ for sutun, (dosya, baslik, aciklama) in zip(st.columns(4), kartlar):  # her süt
 # kartlar tarama bitene kadar çizilmez. Bu yüzden önce kartları çizip taramayı en sona koyduk;
 # yükleme ekranı yine de yukarıda ayırdığımız "yer"de (arama çubuğunun altında) görünür.
 if basildi:
+    adres = adres.strip()  # baştaki ve sondaki boşlukları at (yalnızca boşluk yazıldıysa boş kalır)
     if not adres:
-        yer.warning("Önce bir site adresi yaz.")  # uyarı da arama çubuğunun altında çıksın
+        yer.warning("Önce bir site adresi yazın.")  # uyarı da arama çubuğunun altında çıksın
     else:
-        adres = adres.strip()
         # "ornek.com.tr" yazıldıysa başına https:// ekliyoruz.
         if not adres.startswith("http"):
             adres = "https://" + adres

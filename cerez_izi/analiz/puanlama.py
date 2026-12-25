@@ -35,7 +35,7 @@ def ozet_yaz(izin_yok_sayisi, reddet_sayisi,reddet_bilgi_turleri):
     if izin_yok_sayisi is None:  # None = ölçülemedi
         return "Bu site ölçülemedi, bu yüzden bir değerlendirme yapamıyoruz."
     if izin_yok_sayisi > 0:
-        cumleler.append(f"Siteye girer girmez,hiçbir şeye tıklamdan {izin_yok_sayisi} şirkete istek gitti.")
+        cumleler.append(f"Siteye girer girmez, hiçbir şeye tıklamadan {izin_yok_sayisi} şirkete istek gitti.")
     else:
         cumleler.append("Siteye girer girmez takipçi şirketlere istek gitmedi.")
 
@@ -58,4 +58,31 @@ def ozet_yaz(izin_yok_sayisi, reddet_sayisi,reddet_bilgi_turleri):
         cumleler.append("\"Reddet\" sonrası " + " ve ".join(gidenler) + " da gönderildi.")
 
     # Cümleleri tek bir yazıda birleştiriyoruz.
+    return " ".join(cumleler)
+
+
+def karsilastirma_yazisi(harf, izin_yok, reddet, kabul_et):
+    # Üç durumdaki takipçi şirket sayılarını karşılaştırıp sade bir değerlendirme yazar. None = ölçülemedi.
+    if izin_yok is None:
+        return "Bu site ölçülemedi, bu yüzden bir değerlendirme yapamıyoruz."
+    cumleler = [f"Bu sitenin gizlilik notu {harf}."]
+
+    if izin_yok > 0:
+        cumleler.append(f"Hiçbir şeye tıklamadan {izin_yok} takipçi şirkete istek gidiyor.")
+    else:
+        cumleler.append("Hiçbir şeye tıklamadan takipçi şirketlere istek gitmiyor.")
+
+    if reddet is None:
+        cumleler.append("\"Reddet\" ölçülemediği için seçiminizin fark yaratıp yaratmadığını karşılaştıramıyoruz.")
+    elif reddet == 0:
+        cumleler.append("\"Reddet\" dediğinizde takipçi görülmüyor.")
+    elif izin_yok == 0:  # başta takip yoktu, "Reddet"ten sonra başladı
+        cumleler.append(f"Ama \"Reddet\" dediğinizde {reddet} takipçi şirkete istek gidiyor. Bu olası bir ihlaldir.")
+    elif reddet < izin_yok:
+        cumleler.append(f"\"Reddet\" dediğinizde takip azalıyor ama bitmiyor ({reddet} şirket). Bu olası bir ihlaldir.")
+    else:
+        cumleler.append(f"\"Reddet\" demeniz takibi azaltmıyor ({reddet} şirket). Bu olası bir ihlaldir.")
+
+    if kabul_et is not None:
+        cumleler.append(f"\"Kabul et\" dediğinizde {kabul_et} takipçi şirkete istek gidiyor.")
     return " ".join(cumleler)

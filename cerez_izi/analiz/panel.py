@@ -10,6 +10,7 @@ from cerez_izi.analiz.bilgi_turleri import durum_bilgi_sirketleri
 from cerez_izi.analiz.puanlama import not_hesapla
 from cerez_izi.olcum.tarayici import alan_adi_bul
 from cerez_izi.analiz.takipci import durum_sirketleri, durum_takipcileri
+from cerez_izi.analiz.takipci import kategori_grubu, sitenin_kendisi, takipci_bul
 
 # Bir sayfa açılınca en az bu kadar istek bekliyoruz. Daha azsa sayfa yüklenmemiş demektir
 # (site taramayı engellemiş olabilir). 22 Aralık taramasında engelleyen siteler 1-6 istekte kaldı,
@@ -183,3 +184,40 @@ def kategori_ozeti(ozetler, kategoriler):
 
     return sonuc
 
+
+def kime_gidiyor(istekler, site_alan_adi, liste):
+    # Bir sitedeki istekleri "kime gitti?" sorusuna göre beş gruba ayırıp sayar.
+    sayilar = {"Sitenin kendisi": 0, "Reklam şirketleri": 0, "İstatistik şirketleri": 0,
+               "Diğer şirketler": 0, "Bilinmeyen": 0}
+    for istek in istekler:
+        alan_adi = istek["alan_adi"]
+        if sitenin_kendisi(alan_adi, site_alan_adi):
+            sayilar["Sitenin kendisi"] += 1
+            continue  # bu istek bitti, sıradakine geç
+        grup = kategori_grubu(takipci_bul(alan_adi, liste)["kategoriler"])
+        if grup == "Reklam":
+            sayilar["Reklam şirketleri"] += 1
+        elif grup == "İstatistik":
+            sayilar["İstatistik şirketleri"] += 1
+        elif grup == "Bilinmiyor":  # listede yok ya da ne iş yaptığı yazmıyor
+            sayilar["Bilinmeyen"] += 1
+        else:  # sosyal medya, ödeme, CDN gibi
+            sayilar["Diğer şirketler"] += 1
+    return sayilar
+
+
+def tum_sitelerde_kime_gidiyor(klasor, liste, siteler):
+    # Listedeki bütün sitelerin "hiçbir şeye tıklamadan" giden isteklerini gruplara göre toplar.
+    toplam = {}
+    for dosya in sorted(Path(klasor).glob("*.json")):
+        with open(dosya, encoding="utf-8") as f:
+            tarama = json.load(f)
+        site = alan_adi_bul(tarama["url"])
+        if site not in siteler:  # deneme taramalarını sayma
+            continue
+        veri = az_istekleri_isaretle(tarama)["durumlar"]["izin_yok"]
+        if not veri["basarili"]:  # ölçülemeyen siteyi sayma
+            continue
+        for grup, sayi in kime_gidiyor(veri["istekler"], site, liste).items():
+            toplam[grup] = toplam.get(grup, 0) + sayi  # .get(grup, 0): grup ilk kez geldiyse 0'dan başla
+    return toplam

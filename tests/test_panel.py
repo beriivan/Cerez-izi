@@ -185,3 +185,25 @@ def test_tum_siteler_ozeti_yalniz_listedekiler(tmp_path):
     ozetler = tum_siteler_ozeti(tmp_path, {}, {"a.com", "engelli.com"})
     assert [o["site"] for o in ozetler] == ["a.com", "engelli.com"]  # b.com listede yok
     assert ozetler[1]["not"] == "—"  # neredeyse hiç yüklenmeyen site not almaz
+
+
+def test_kime_gidiyor():
+    from cerez_izi.analiz.panel import kime_gidiyor
+    liste = {"ads.com": {"sirket": "A", "kategoriler": ["Advertising"]},
+             "olcum.com": {"sirket": "B", "kategoriler": ["Analytics"]},
+             "cdn.com": {"sirket": "C", "kategoriler": ["CDN"]}}
+    istekler = [{"alan_adi": a} for a in ("ornek.com", "ads.com", "ads.com", "olcum.com", "cdn.com", "yok.com")]
+    assert kime_gidiyor(istekler, "ornek.com", liste) == {
+        "Sitenin kendisi": 1, "Reklam şirketleri": 2, "İstatistik şirketleri": 1,
+        "Diğer şirketler": 1, "Bilinmeyen": 1}
+
+
+def test_tum_sitelerde_kime_gidiyor(tmp_path):
+    from cerez_izi.analiz.panel import tum_sitelerde_kime_gidiyor
+    for ad, sayi in (("ornek.com", 20), ("engelli.com", 2), ("deneme.com", 20)):
+        tarama = {"url": f"https://{ad}", "durumlar": {
+            "izin_yok": durum_yap(sayi), "reddet": durum_yap(0, False), "kabul_et": durum_yap(0, False)}}
+        (tmp_path / f"{ad}.json").write_text(json.dumps(tarama), encoding="utf-8")
+    toplam = tum_sitelerde_kime_gidiyor(tmp_path, {}, {"ornek.com", "engelli.com"})
+    assert sum(toplam.values()) == 20  # engelli site ve listede olmayan site sayılmadı
+    assert toplam["Sitenin kendisi"] == 20

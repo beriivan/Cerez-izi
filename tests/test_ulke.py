@@ -3,7 +3,6 @@ from pathlib import Path
 
 import geoip2.database
 import pytest
-from scipy.constants import calorie_IT
 
 from cerez_izi.analiz.ulke import ulke_bul, ulkeleri_say, ULKE_DOSYASI,ip_ulkeleri_bul,ulke_adi_bul
 
